@@ -64,8 +64,4 @@ contract LegacyProtocolAdapterMock is Ownable, Pausable {
     function nullifierAtIndex(uint256 index) external view returns (bytes32 nullifier) {
         nullifier = _nullifierSet.at(index);
     }
-
-    function isNullifierContained(bytes32 nullifier) external view returns (bool isContained) {
-        isContained = _nullifierSet.contains(nullifier);
-    }
 }
