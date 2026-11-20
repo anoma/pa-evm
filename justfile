@@ -1,4 +1,4 @@
-# Show commands before running (helps debug failures)
+# Stop a recipe on a failed command, an unset variable or a failed pipe
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Recipes read `ALCHEMY_API_KEY` (fork tests, deploys) from the environment;
@@ -112,7 +112,7 @@ contracts-simulate-impl chain *args:
         --sig "run()" \
         --rpc-url {{chain}} {{ args }}
 
-# Deploy the implementation shared by the staging and production environments (idempotent)
+# Deploy the implementation shared by the staging and production environments
 contracts-deploy-impl deployer chain *args:
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
@@ -282,14 +282,14 @@ contracts-verify address contract chain:
     done
     if [ -n "$failed" ]; then echo "Verification of {{address}} failed on:$failed" >&2; exit 1; fi
 
-# Verify the implementation on both explorers
+# Verify the protocol adapter implementation on both explorers
 contracts-verify-impl implementation chain: (contracts-verify implementation "src/ProtocolAdapter.sol:ProtocolAdapter" chain)
 
 # Verify the ERC-1967 proxy — which carries the proxy bytecode, not the implementation's — on both explorers
 contracts-verify-proxy proxy chain: \
     (contracts-verify proxy "dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol:ERC1967Proxy" chain)
 
-# Verify a deployment — the implementation and the ERC-1967 proxy pointing at it — on both explorers;
+# Verify a deployment — the protocol adapter implementation and the ERC-1967 proxy pointing at it — on both explorers;
 # a failure on the implementation does not stop the proxy
 contracts-verify-deployment implementation proxy chain:
     #!/usr/bin/env bash
