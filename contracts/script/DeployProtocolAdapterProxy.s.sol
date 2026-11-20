@@ -57,7 +57,6 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
                 DeploymentAlreadyRecorded(DeploymentsJson.environment(isProduction), block.chainid)
             );
 
-            // forge-lint: disable-next-line(unused-return)
             (implementation,) = implementationDeployScript.predict();
 
             (proxy, initializerData, creationCode) =
@@ -67,7 +66,6 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
 
         // Deployment
         if (implementation.code.length == 0) {
-            // forge-lint: disable-next-line(unused-return)
             implementationDeployScript.run();
         }
 
@@ -83,7 +81,6 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
     function predict(bool isProduction) public returns (address proxy, address implementation) {
         bytes32 salt = isProduction ? PROXY_SALT_PRODUCTION : PROXY_SALT_STAGING;
 
-        // forge-lint: disable-next-line(unused-return)
         (implementation,) = new DeployProtocolAdapterImplementation().predict();
 
         (proxy,,) = _predict({salt: salt, implementation: implementation, isProduction: isProduction});
@@ -109,7 +106,6 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
         bytes memory constructorArgs = abi.encode(implementation, initializerData);
 
         // The creation code of one fixed type precedes its ABI-encoded arguments, so the split is unambiguous.
-        // forge-lint: disable-next-line(encode-packed-collision)
         bytes memory initCode = abi.encodePacked(creationCode, constructorArgs);
 
         proxy = vm.computeCreate2Address({salt: salt, initCodeHash: keccak256(initCode)});
