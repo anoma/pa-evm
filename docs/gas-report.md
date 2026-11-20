@@ -14,7 +14,7 @@
 | execute                                          |             662 | 165026 | 183589 | 420617 |      56 |
 | getImplementation                                |             617 |    950 |    617 |   2617 |       6 |
 | getKindTreeRoot                                  |            2831 |   2831 |   2831 |   2831 |       4 |
-| initialize                                       |            3032 | 150654 | 152876 | 152876 |     126 |
+| initialize                                       |            3032 | 150600 | 152876 | 152876 |     123 |
 | isLogicRefDenied                                 |            2423 |   2426 |   2426 |   2430 |      12 |
 | isNullifierContained                             |            2755 |   2755 |   2755 |   2755 |      13 |
 | latestCommitmentTreeRoot                         |            4808 |   7498 |   7981 |  13262 |      11 |
