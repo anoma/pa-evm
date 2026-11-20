@@ -35,8 +35,8 @@ contract ProposeProtocolAdapterUpgradeTest is RiscZeroRouterFixture, SafeFixture
         _owner = makeAddr("safe owner");
         _safe = _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
 
-        (_productionProxy, _implementation,,) = deployScript.run({isProduction: true, isMigrational: false});
-        (_stagingProxy,,,) = deployScript.run({isProduction: false, isMigrational: false});
+        (_productionProxy, _implementation,,) = deployScript.run({isProduction: true});
+        (_stagingProxy,,,) = deployScript.run({isProduction: false});
     }
 
     function test_run_upgrades_the_proxy() public {

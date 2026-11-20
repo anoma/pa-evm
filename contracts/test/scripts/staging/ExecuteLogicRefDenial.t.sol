@@ -21,8 +21,8 @@ contract ExecuteLogicRefDenialTest is RiscZeroRouterFixture {
 
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
-        (_stagingProxy,,,) = deployScript.run({isProduction: false, isMigrational: false});
-        (_productionProxy,,,) = deployScript.run({isProduction: true, isMigrational: false});
+        (_stagingProxy,,,) = deployScript.run({isProduction: false});
+        (_productionProxy,,,) = deployScript.run({isProduction: true});
     }
 
     function test_run_denies_the_logic_refs() public {

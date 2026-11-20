@@ -5,8 +5,7 @@ import {DeploymentsJson} from "./DeploymentsJson.sol";
 
 /// @title RecordedDeployments
 /// @author Anoma Foundation, 2026
-/// @notice Reads the protocol adapter deployments each environment records, and the legacy protocol adapters they
-/// copy the state from, from `crates/bindings/deployments.json`.
+/// @notice Reads the protocol adapter deployments each environment records from `crates/bindings/deployments.json`.
 /// @dev The file is the only record. The bindings crate embeds it and checks it against the chains.
 /// @custom:security-contact security@anoma.foundation
 library RecordedDeployments {
@@ -47,14 +46,6 @@ library RecordedDeployments {
         proxy = DeploymentsJson.addressOf({
             json: _records(), key: DeploymentsJson.environment(isProduction), chainId: chainId, field: "proxy.address"
         });
-    }
-
-    /// @notice Returns the legacy protocol adapter of a chain.
-    /// @param chainId The chain ID to look for.
-    /// @return protocolAdapter The legacy protocol adapter, or the zero address if the chain ran none.
-    function legacyProtocolAdapter(uint256 chainId) internal view returns (address protocolAdapter) {
-        protocolAdapter =
-            DeploymentsJson.addressOf({json: _records(), key: "legacy", chainId: chainId, field: "protocolAdapter"});
     }
 
     /// @notice Returns the deployments an environment records.
