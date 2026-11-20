@@ -26,12 +26,6 @@ library RecordedDeployments {
         Proxy proxy;
     }
 
-    /// @notice A legacy protocol adapter, which a migrational proxy on the same chain copies the state from.
-    struct LegacyDeployment {
-        uint256 chainId;
-        address protocolAdapter;
-    }
-
     /// @notice The directory of the bindings package that holds the records, relative to the project root.
     string internal constant _DIRECTORY = "../crates/bindings";
 
@@ -55,14 +49,6 @@ library RecordedDeployments {
         bytes memory encoded =
             DeploymentsJson.entries({json: _records(), key: DeploymentsJson.environment(isProduction)});
         recorded = abi.decode(encoded, (Deployment[]));
-    }
-
-    /// @notice Returns the legacy protocol adapters, which `anoma-pa-evm-bindings` 2.3.0 records in `addresses.rs`,
-    /// except Aurora, which is deprecated.
-    /// @return recorded The recorded deployments of the legacy protocol adapters.
-    function legacy() internal view returns (LegacyDeployment[] memory recorded) {
-        bytes memory encoded = DeploymentsJson.entries({json: _records(), key: "legacy"});
-        recorded = abi.decode(encoded, (LegacyDeployment[]));
     }
 
     /// @notice Returns the content of the records file.
