@@ -19,7 +19,6 @@ import {ProposeProtocolAdapterUpgradeMock} from "../../mocks/ProposeProtocolAdap
 /// implementation.
 contract ProposeProtocolAdapterUpgradeTest is RiscZeroRouterFixture, SafeFixture {
     address internal _owner;
-    address internal _safe;
     address internal _productionProxy;
     address internal _stagingProxy;
     address internal _implementation;
@@ -33,7 +32,7 @@ contract ProposeProtocolAdapterUpgradeTest is RiscZeroRouterFixture, SafeFixture
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
         _owner = makeAddr("safe owner");
-        _safe = _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
+        _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
 
         (_productionProxy, _implementation,,) = deployScript.run({isProduction: true});
         (_stagingProxy,,,) = deployScript.run({isProduction: false});

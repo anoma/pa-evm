@@ -17,7 +17,6 @@ contract ProposeKindTreeRootUpdateTest is RiscZeroRouterFixture, SafeFixture {
     bytes32 internal constant _NEW_KIND_TREE_ROOT = keccak256("new kind tree root");
 
     address internal _owner;
-    address internal _safe;
     address internal _productionProxy;
     address internal _stagingProxy;
 
@@ -30,7 +29,7 @@ contract ProposeKindTreeRootUpdateTest is RiscZeroRouterFixture, SafeFixture {
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
         _owner = makeAddr("safe owner");
-        _safe = _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
+        _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
 
         (_productionProxy,,,) = deployScript.run({isProduction: true});
         (_stagingProxy,,,) = deployScript.run({isProduction: false});
