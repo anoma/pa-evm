@@ -7,18 +7,14 @@ import {EnumerableSet} from "@openzeppelin-contracts-5.7.0/utils/structs/Enumera
 
 import {LegacyMerkleTree as MerkleTree} from "./LegacyMerkleTree.m.sol";
 
-/// @notice A stand-in for the legacy protocol adapter, holding its state in the same storage layout and
-/// exposing the getters `MigrationalProtocolAdapter` reads. The legacy protocol adapter inherits
-/// `ReentrancyGuardTransient, Ownable, Pausable, CommitmentTree, NullifierSet`; the guard keeps its state in transient
-/// storage, so `Ownable._owner` is slot 0, `Pausable._paused` is slot 1, and the tree follows at slots 2 to 4. The
-/// state variables below reproduce that order.
+/// @notice A stand-in for the legacy protocol adapter with the getters that `MigrationalProtocolAdapter` reads.
 contract LegacyProtocolAdapterMock is Ownable, Pausable {
     using EnumerableSet for EnumerableSet.Bytes32Set;
     using MerkleTree for MerkleTree.Tree;
 
-    MerkleTree.Tree internal _merkleTree; // slots 2, 3, 4
-    EnumerableSet.Bytes32Set internal _roots; // slots 5, 6
-    EnumerableSet.Bytes32Set internal _nullifierSet; // slots 7, 8
+    MerkleTree.Tree internal _merkleTree;
+    EnumerableSet.Bytes32Set internal _roots;
+    EnumerableSet.Bytes32Set internal _nullifierSet;
 
     constructor(address initialOwner) Ownable(initialOwner) {
         // slither-disable-next-line unused-return
