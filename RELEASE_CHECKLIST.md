@@ -32,8 +32,6 @@ Changes flow one way, `next` → `staging` → `main`, and the promotion pull re
 - **`staging`** receives `next`. A pull request into it requires every entry in the staging section to run the source version, checked with `VERIFY_STAGING_DEPLOYMENTS`.
 - **`main`** receives `staging`. A pull request into it requires every entry in the production section to run the source version, carry no prerelease suffix, and be owned by a Safe, checked with `VERIFY_PRODUCTION_DEPLOYMENTS`.
 
-In both environments, a proxy may also run the migrational implementation of the source version. The deployment wallet owns such a proxy, so the production gate fails for it until the owner upgrades it to the plain implementation and transfers it to the Safe.
-
 The flags gate the deployment tests, which live in the bindings crate beside the record they check; unset, they skip and read no chain.
 
 Deploy or upgrade **every** chain of an environment before opening its promotion pull request — one chain left behind blocks the promotion for all of them.
