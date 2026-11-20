@@ -46,6 +46,8 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
         public
         returns (address proxy, address implementation, bytes memory initializerData, bytes memory creationCode)
     {
+        DeployProtocolAdapterImplementation implementationDeployScript = new DeployProtocolAdapterImplementation();
+
         bytes32 salt = isProduction ? PROXY_SALT_PRODUCTION : PROXY_SALT_STAGING;
 
         // Checks
@@ -56,17 +58,17 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
             );
 
             // forge-lint: disable-next-line(unused-return)
-            (implementation,) = new DeployProtocolAdapterImplementation().predict();
+            (implementation,) = implementationDeployScript.predict();
 
             (proxy, initializerData, creationCode) =
-                _predict({salt: salt, implementation: implementation, owner: _proxyOwner(isProduction)});
+                _predict({salt: salt, implementation: implementation, isProduction: isProduction});
             require(proxy.code.length == 0, ProxyAlreadyDeployed({proxy: proxy}));
         }
 
         // Deployment
         if (implementation.code.length == 0) {
             // forge-lint: disable-next-line(unused-return)
-            new DeployProtocolAdapterImplementation().run();
+            implementationDeployScript.run();
         }
 
         vm.startBroadcast();
@@ -84,29 +86,24 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
         // forge-lint: disable-next-line(unused-return)
         (implementation,) = new DeployProtocolAdapterImplementation().predict();
 
-        (proxy,,) = _predict({salt: salt, implementation: implementation, owner: _proxyOwner(isProduction)});
-    }
-
-    /// @notice Returns the owner a proxy is initialized with.
-    /// @param isProduction Whether the proxy belongs to the production or the staging environment.
-    /// @return owner The account the proxy is initialized with as its owner.
-    function _proxyOwner(bool isProduction) internal pure returns (address owner) {
-        owner = isProduction ? PROXY_OWNER_PRODUCTION : PROXY_OWNER_STAGING;
+        (proxy,,) = _predict({salt: salt, implementation: implementation, isProduction: isProduction});
     }
 
     /// @notice Derives the deterministic proxy address and the constructor arguments it commits to.
     /// @param salt The CREATE2 salt of the environment.
     /// @param implementation The implementation contract the proxy delegates to.
-    /// @param owner The account the proxy is initialized with as its owner.
+    /// @param isProduction Whether to derive the production or the staging environment proxy, selecting the owner.
     /// @return proxy The deterministic protocol adapter proxy contract address.
     /// @return initializerData The proxy constructor's initializer data.
     /// @return creationCode The ERC-1967 proxy creation code.
-    function _predict(bytes32 salt, address implementation, address owner)
+    function _predict(bytes32 salt, address implementation, bool isProduction)
         internal
         pure
         returns (address proxy, bytes memory initializerData, bytes memory creationCode)
     {
-        initializerData = abi.encodeCall(ProtocolAdapter.initialize, (owner));
+        initializerData = abi.encodeCall(
+            ProtocolAdapter.initialize, (isProduction ? PROXY_OWNER_PRODUCTION : PROXY_OWNER_STAGING)
+        );
         creationCode = type(ERC1967Proxy).creationCode;
 
         bytes memory constructorArgs = abi.encode(implementation, initializerData);
