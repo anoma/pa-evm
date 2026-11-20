@@ -32,7 +32,7 @@ Changes flow one way, `next` → `staging` → `main`, and the promotion pull re
 - **`staging`** receives `next`. A pull request into it requires every entry in the staging section to run the source version, checked with `VERIFY_STAGING_DEPLOYMENTS`.
 - **`main`** receives `staging`. A pull request into it requires every entry in the production section to run the source version, carry no prerelease suffix, and be owned by a Safe, checked with `VERIFY_PRODUCTION_DEPLOYMENTS`.
 
-In both environments, a proxy deployed with `IS_MIGRATIONAL=true` may run the migrational implementation of the source version until its completion run. The deployment wallet owns it until then, so the production gate fails for a production proxy until the completion run transfers it to the Safe.
+In both environments, a proxy may also run the migrational implementation of the source version. The deployment wallet owns such a proxy, so the production gate fails for it until the owner upgrades it to the plain implementation and transfers it to the Safe.
 
 The flags gate the deployment tests, which live in the bindings crate beside the record they check; unset, they skip and read no chain.
 
@@ -90,14 +90,13 @@ These apply to all three cases and are done once per session.
   export ETHERSCAN_API_KEY=<KEY>
   ```
 
-- [ ] Select the environment and the implementation the proxy starts on. `IS_PRODUCTION` picks the CREATE2 salt and, for a plain proxy, the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). `IS_MIGRATIONAL` starts the proxy on the migrational implementation instead of the plain one, owned by the staging proxy owner in both environments; set it to `true` only for a chain that ran a legacy protocol adapter, as [`MIGRATION_CHECKLIST.md`](./MIGRATION_CHECKLIST.md) describes. Both are deliberately kept out of `contracts/.env` so that they are a conscious choice per session.
+- [ ] Select the environment. `IS_PRODUCTION` picks the CREATE2 salt and the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). It is deliberately kept out of `contracts/.env` so that it is a conscious choice per session.
 
   ```sh
   export IS_PRODUCTION=false
-  export IS_MIGRATIONAL=false
   ```
 
-  Only `just contracts-simulate-proxy` and `just contracts-deploy-proxy` read `IS_MIGRATIONAL`. `IS_PRODUCTION` also selects the record that the migration recipes and the recipes the deployment wallet executes directly (`contracts-*-staging-*`) read the proxy from. The recipes that propose to the Safe (`contracts-*-production-*`) always read the production proxy.
+  `IS_PRODUCTION` also selects the record that the recipes the deployment wallet executes directly (`contracts-*-staging-*`) read the proxy from. The recipes that propose to the Safe (`contracts-*-production-*`) always read the production proxy.
 
 ## Releasing a new Protocol Adapter Version
 
@@ -303,7 +302,6 @@ For **staging**:
 
   ```sh
   export IS_PRODUCTION=false
-  export IS_MIGRATIONAL=false
   ```
 
 For **production**:
@@ -314,7 +312,6 @@ For **production**:
 
   ```sh
   export IS_PRODUCTION=true
-  export IS_MIGRATIONAL=false
   ```
 
   The proxy is owned by the Safe from its constructor, so there is no ownership transfer. This is the only production step that needs no signer action.

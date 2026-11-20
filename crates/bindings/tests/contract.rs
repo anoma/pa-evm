@@ -74,7 +74,7 @@ async fn production_deployments_run_a_release_version_and_are_safe_owned() {
 
 /// Every recorded proxy delegates to the implementation this source predicts for its chain, which proves the
 /// environment runs this source. A proxy may also delegate to the migrational implementation this source
-/// predicts, until its completion run upgrades it. The record is not a term in the comparison — the chain
+/// predicts, until its owner upgrades it. The record is not a term in the comparison — the chain
 /// answers what it runs.
 async fn expect_source_implementations(environment: Environment) {
     if !is_armed(environment) {
