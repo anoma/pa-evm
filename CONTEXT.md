@@ -122,7 +122,7 @@ The immutable ERC20 forwarder of the legacy protocol adapter.
 An ERC20 resource whose label ref names the legacy ERC20 forwarder.
 
 **Migrational implementation**:
-`MigrationalProtocolAdapter`, the implementation that the proxy of a chain that ran a legacy protocol adapter starts on. It is a protocol adapter that begins paused, accepts the state of the legacy protocol adapter, and lifts the pause only in the upgrade away from it. Its proxy is owned by the deployment wallet in both environments; a production one moves to the Safe after the upgrade to the plain implementation.
+`MigrationalProtocolAdapter`, the implementation that the proxy of a chain that ran a legacy protocol adapter starts on. It is a protocol adapter that begins paused, accepts the state of the legacy protocol adapter, and lifts the pause only in the upgrade away from it.
 _Avoid_: transition implementation, migration contract
 
 **Plain implementation**:
@@ -133,7 +133,7 @@ Writing the state of the legacy protocol adapter into the proxy: `migrateCommitm
 _Avoid_: seeding (the function names say it; the act has its own word), import
 
 **Left siblings**:
-The hashes that a commitment tree stores instead of its leaves: on each level where the leaf count has a one bit, the sibling on that level in the Merkle path of the next leaf; the other levels hold stale values. The legacy protocol adapter stores them as `_sides` and exposes no getter for them, so the script reads them from its storage, and the migrational implementation checks that they reproduce its root.
+The hashes that a commitment tree stores instead of its leaves: on each level where the leaf count has a one bit, the sibling on that level in the Merkle path of the next leaf; the other levels hold stale values. The legacy protocol adapter stores them as `_sides` and exposes no getter for them, so the caller of `migrateCommitmentTree` reads them from its storage, and the migrational implementation checks that they reproduce its root.
 
 **State migration**:
 The one-time copy of the commitment tree and the nullifier set of a chain's legacy protocol adapter into the protocol adapter. The migrational implementation makes the copy. It changes no resource. In the same period, the asset migration of the forwarder repository moves the tokens of the legacy ERC20 forwarder.
