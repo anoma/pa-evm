@@ -145,7 +145,6 @@ library TxGen {
                     logicRef: nonce,
                     labelRef: nonce,
                     // Counts are small test inputs, so the cast cannot truncate.
-                    // forge-lint: disable-next-line(unsafe-typecast)
                     quantity: uint128(isConsumed ? createdCount : consumedCount)
                 }),
                 appData: emptyAppData()

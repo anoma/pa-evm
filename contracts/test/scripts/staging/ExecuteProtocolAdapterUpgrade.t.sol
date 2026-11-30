@@ -25,8 +25,8 @@ contract ExecuteProtocolAdapterUpgradeTest is RiscZeroRouterFixture {
 
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
-        (_stagingProxy, _implementation,,) = deployScript.run({isProduction: false, isMigrational: false});
-        (_productionProxy,,,) = deployScript.run({isProduction: true, isMigrational: false});
+        (_stagingProxy, _implementation,,) = deployScript.run({isProduction: false});
+        (_productionProxy,,,) = deployScript.run({isProduction: true});
     }
 
     function test_run_upgrades_the_proxy() public {

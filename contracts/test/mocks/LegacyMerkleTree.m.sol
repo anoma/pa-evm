@@ -52,7 +52,6 @@ library LegacyMerkleTree {
             if (isLeftChild(currentIndex)) {
                 // Store the current hash as the sibling (side) for the current level.
                 // NOTE: The next push reads this side, and the tree depth bounds the writes.
-                // forge-lint: disable-next-line(costly-loop)
                 Arrays.unsafeAccess(self._sides, i).value = currentLevelHash;
 
                 // Compute the current level hash using the right sibling, which is the zero hash of this level.
@@ -110,7 +109,6 @@ library LegacyMerkleTree {
     /// @return treeDepth The depth of the tree.
     function depth(Tree storage self) internal view returns (uint8 treeDepth) {
         // The tree gains one level per capacity doubling, so the depth cannot reach 256.
-        // forge-lint: disable-next-line(unsafe-typecast)
         treeDepth = uint8(self._sides.length);
     }
 

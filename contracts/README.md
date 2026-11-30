@@ -113,11 +113,9 @@ To simulate deployment on sepolia, run
 
 ```sh
 forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
-  --sig "run(bool,bool)" <IS_PRODUCTION> <IS_MIGRATIONAL> \
+  --sig "run(bool)" <IS_PRODUCTION> \
   --rpc-url sepolia
 ```
-
-`<IS_MIGRATIONAL>` is `true` only for a chain that ran v1: its proxy then starts on the migrational implementation, which copies the v1 state in. See [`MIGRATION_CHECKLIST.md`](../MIGRATION_CHECKLIST.md).
 
 Append the
 

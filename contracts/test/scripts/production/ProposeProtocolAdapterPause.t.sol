@@ -28,10 +28,10 @@ contract ProposeProtocolAdapterPauseTest is RiscZeroRouterFixture, SafeFixture {
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
         _owner = makeAddr("safe owner");
-        _safe = _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
+        _safe = _deploySafeAt({target: deployScript.PROXY_OWNER_PRODUCTION(), owner: _owner});
 
-        (_productionProxy,,,) = deployScript.run({isProduction: true, isMigrational: false});
-        (_stagingProxy,,,) = deployScript.run({isProduction: false, isMigrational: false});
+        (_productionProxy,,,) = deployScript.run({isProduction: true});
+        (_stagingProxy,,,) = deployScript.run({isProduction: false});
     }
 
     function test_run_pauses_the_protocol_adapter() public {

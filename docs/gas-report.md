@@ -6,26 +6,24 @@
 | Function Name                                    | Min             | Avg    | Median | Max    | # Calls |
 | EMPTY_KIND_TREE_ROOT                             |             285 |    285 |    285 |    285 |      10 |
 | RISC_ZERO_VERIFIER_ROUTER                        |             357 |    357 |    357 |    357 |       1 |
-| RISC_ZERO_VERIFIER_SELECTOR                      |             668 |    668 |    668 |    668 |       7 |
+| RISC_ZERO_VERIFIER_SELECTOR                      |             668 |    668 |    668 |    668 |       6 |
 | UPGRADE_INTERFACE_VERSION                        |             818 |    818 |    818 |    818 |       2 |
 | VERSION                                          |            1055 |   1055 |   1055 |   1055 |       2 |
-| commitmentCount                                  |             699 |   1775 |   2699 |   2699 |      13 |
+| commitmentCount                                  |            2699 |   2699 |   2699 |   2699 |       5 |
 | denyLogicRefs                                    |             434 |  29455 |  28122 |  53410 |      12 |
-| execute                                          |             662 | 165026 | 183589 | 420617 |      56 |
-| getImplementation                                |             617 |    759 |    617 |   2617 |      14 |
+| execute                                          |             662 | 163848 | 183589 | 420617 |      54 |
+| getImplementation                                |             617 |   1017 |    617 |   2617 |       5 |
 | getKindTreeRoot                                  |            2831 |   2831 |   2831 |   2831 |       4 |
-| initialize                                       |            3032 | 150672 | 152876 | 152876 |     127 |
+| initialize                                       |            3032 | 150600 | 152876 | 152876 |     123 |
 | isLogicRefDenied                                 |            2423 |   2426 |   2426 |   2430 |      12 |
-| isNullifierContained                             |            2755 |   2755 |   2755 |   2755 |    2713 |
-| latestCommitmentTreeRoot                         |            4808 |   9532 |   9037 |  13262 |      17 |
-| migrateNullifierSet                              |             693 |    693 |    693 |    693 |       2 |
-| owner                                            |             548 |   2394 |   2548 |   2548 |      39 |
+| isNullifierContained                             |            2755 |   2755 |   2755 |   2755 |       5 |
+| latestCommitmentTreeRoot                         |            4808 |   6335 |   4808 |   9037 |       9 |
+| owner                                            |            2548 |   2548 |   2548 |   2548 |      30 |
 | pause                                            |             507 |  20300 |  26172 |  26172 |      13 |
-| paused                                           |            2378 |   2378 |   2378 |   2378 |      15 |
-| proxiableUUID                                    |             268 |    268 |    268 |    268 |      16 |
-| riscZeroVerifierPaused                           |            5505 |  10477 |  10951 |  10951 |      23 |
+| paused                                           |            2378 |   2378 |   2378 |   2378 |       5 |
+| proxiableUUID                                    |             268 |    268 |    268 |    268 |       3 |
+| riscZeroVerifierPaused                           |            5505 |  10224 |  10951 |  10951 |      15 |
 | setKindTreeRoot                                  |             536 |   6135 |   8051 |   9051 |      10 |
-| transferOwnership                                |            5450 |   5450 |   5450 |   5450 |       3 |
 | unpause                                          |             309 |   5094 |   5660 |   8747 |       4 |
 | upgradeToAndCall                                 |             997 |   7736 |   3531 |  24267 |       6 |
 

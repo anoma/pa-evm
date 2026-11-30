@@ -10,7 +10,7 @@ In production, each chain whose legacy protocol adapter holds resources migrates
 
 ## 2. The migrational implementation
 
-The proxy of a migrated chain starts on `MigrationalProtocolAdapter`, a `ProtocolAdapter` with these differences:
+The proxy of a migrated chain starts on `MigrationalProtocolAdapter`. Its source is in [the release that deployed it](https://github.com/anoma/pa-evm/blob/d65dbf5b1f04ba379550b181eb2515ec3db0bf3f/contracts/src/MigrationalProtocolAdapter.sol), `contracts/v2.0.0`. It is a `ProtocolAdapter` with these differences:
 
 - It starts paused, and only the upgrade away from it lifts the pause. So no transaction executes before that upgrade.
 - Two functions copy the state. Only the owner can call them, and only while the protocol adapter is paused and the legacy protocol adapter is stopped (`LegacyProtocolAdapterNotStopped`). So the state that they read does not change.

@@ -1,16 +1,13 @@
-# Show commands before running (helps debug failures)
+# Stop a recipe on a failed command, an unset variable or a failed pipe
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Recipes read `ALCHEMY_API_KEY` (fork tests, deploys) from the environment;
 # forge does not load this file itself. The file is absent in CI, where the
 # values come from secrets instead, so loading it stays optional.
-# `IS_PRODUCTION` and `IS_MIGRATIONAL` are deliberately not kept here — see the
-# release checklist, which exports them once per deployment session.
+# `IS_PRODUCTION` is deliberately not kept here — see the release checklist,
+# which exports it once per deployment session.
 set dotenv-path := "contracts/.env"
 set dotenv-required := false
-
-# Evaluate a variable only when a recipe uses it, so `initial_impl_contract` stops only the recipes that need it.
-set lazy := true
 
 # Default recipe
 default:
@@ -85,9 +82,7 @@ contracts-gen-bindings:
     # `forge bind` builds without bytecode, so it reads these artifacts.
     cd contracts && forge clean && forge build \
         src/ProtocolAdapter.sol \
-        src/MigrationalProtocolAdapter.sol \
         src/interfaces/IProtocolAdapter.sol \
-        src/interfaces/IMigrational.sol \
         src/interfaces/ICommitmentTree.sol \
         src/interfaces/INullifierSet.sol \
         src/interfaces/ILogicRefDenylist.sol \
@@ -96,7 +91,7 @@ contracts-gen-bindings:
         test/DeploymentParameters.sol \
         && forge bind \
         --skip-build \
-        --select '^(ProtocolAdapter|IProtocolAdapter|MigrationalProtocolAdapter|IMigrational|ICommitmentTree|INullifierSet|ILogicRefDenylist|IKindTreeRoot|ERC1967Proxy|DeploymentParameters)$' \
+        --select '^(ProtocolAdapter|IProtocolAdapter|ICommitmentTree|INullifierSet|ILogicRefDenylist|IKindTreeRoot|ERC1967Proxy|DeploymentParameters)$' \
         --bindings-path ../crates/bindings/src/generated/ \
         --module \
         --overwrite
@@ -115,7 +110,7 @@ contracts-simulate-impl chain *args:
         --sig "run()" \
         --rpc-url {{chain}} {{ args }}
 
-# Deploy the implementation shared by the staging and production environments (idempotent)
+# Deploy the implementation shared by the staging and production environments
 contracts-deploy-impl deployer chain *args:
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
@@ -126,11 +121,10 @@ contracts-deploy-impl deployer chain *args:
 # Simulate the implementation and proxy deployment (dry-run)
 contracts-simulate-proxy chain *args:
     @echo "IS_PRODUCTION: $IS_PRODUCTION"
-    @echo "IS_MIGRATIONAL: $IS_MIGRATIONAL"
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
-        --sig "run(bool,bool)" $IS_PRODUCTION $IS_MIGRATIONAL \
+        --sig "run(bool)" $IS_PRODUCTION \
         --rpc-url {{chain}} {{ args }}
 
 # Deploy the protocol adapter implementation and proxy
@@ -138,7 +132,7 @@ contracts-deploy-proxy deployer chain *args:
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
-        --sig "run(bool,bool)" $IS_PRODUCTION $IS_MIGRATIONAL \
+        --sig "run(bool)" $IS_PRODUCTION \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
 # Simulate the staging upgrade (dry-run): validates the upgrade and runs it locally as the staging proxy owner
@@ -259,39 +253,6 @@ contracts-propose-production-logic-ref-denial deployer proposer logic_refs chain
         --sig "run(address,(bytes32,bool)[])" {{proposer}} {{quote(logic_refs)}} \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
-# Simulate the migration run of one chain as the proxy owner (dry-run): the copy-in, after which the proxy stays paused
-contracts-simulate-migration chain *args:
-    @echo "IS_PRODUCTION: $IS_PRODUCTION"
-    cd contracts && forge script script/migration/MigrateProtocolAdapterState.s.sol:MigrateProtocolAdapterState \
-        --sig "run(bool)" $IS_PRODUCTION \
-        --rpc-url {{chain}} {{ args }}
-
-# Copy the state of the legacy protocol adapter into the recorded proxy of one chain as the proxy owner, one transaction at a time; the proxy stays paused
-contracts-execute-migration deployer chain *args:
-    cd contracts && forge script script/migration/MigrateProtocolAdapterState.s.sol:MigrateProtocolAdapterState \
-        --sig "run(bool)" $IS_PRODUCTION \
-        --broadcast --slow --rpc-url {{chain}} --account {{deployer}} {{ args }}
-
-# Simulate the completion run of one chain as the proxy owner (dry-run): the upgrade, which lifts the pause, and, in production, the ownership transfer
-contracts-simulate-migration-completion chain *args:
-    @echo "IS_PRODUCTION: $IS_PRODUCTION"
-    cd contracts && forge script script/migration/FinalizeProtocolAdapterStateMigration.s.sol:FinalizeProtocolAdapterStateMigration \
-        --sig "run(bool)" $IS_PRODUCTION \
-        --rpc-url {{chain}} {{ args }}
-
-# Complete the migration of one chain as the proxy owner: the upgrade, which lifts the pause, and, in production, the ownership transfer
-contracts-execute-migration-completion deployer chain *args:
-    cd contracts && forge script script/migration/FinalizeProtocolAdapterStateMigration.s.sol:FinalizeProtocolAdapterStateMigration \
-        --sig "run(bool)" $IS_PRODUCTION \
-        --broadcast --slow --rpc-url {{chain}} --account {{deployer}} {{ args }}
-
-# Check the recorded proxy of one chain against the stopped legacy protocol adapter and the end state of the completion run, reading both from the chain
-contracts-check-migration chain *args:
-    @echo "IS_PRODUCTION: $IS_PRODUCTION"
-    cd contracts && forge script script/migration/MigrateProtocolAdapterState.s.sol:MigrateProtocolAdapterState \
-        --sig "verify(bool)" $IS_PRODUCTION \
-        --rpc-url {{chain}} {{ args }}
-
 # Verify a contract on sourcify (e.g. contract=src/ProtocolAdapter.sol:ProtocolAdapter)
 contracts-verify-sourcify address contract chain *args:
     cd contracts && env -u ETHERSCAN_API_KEY forge verify-contract {{address}} {{contract}} \
@@ -319,29 +280,20 @@ contracts-verify address contract chain:
     done
     if [ -n "$failed" ]; then echo "Verification of {{address}} failed on:$failed" >&2; exit 1; fi
 
-# Verify the plain implementation that `contracts-deploy-impl` deploys on both explorers
+# Verify the protocol adapter implementation on both explorers
 contracts-verify-impl implementation chain: (contracts-verify implementation "src/ProtocolAdapter.sol:ProtocolAdapter" chain)
 
 # Verify the ERC-1967 proxy — which carries the proxy bytecode, not the implementation's — on both explorers
 contracts-verify-proxy proxy chain: \
     (contracts-verify proxy "dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol:ERC1967Proxy" chain)
 
-# The implementation contract a proxy starts on, which `IS_MIGRATIONAL` selects as for `contracts-deploy-proxy`
-initial_impl_contract := if env("IS_MIGRATIONAL", "") == "true" {
-    "src/MigrationalProtocolAdapter.sol:MigrationalProtocolAdapter"
-} else if env("IS_MIGRATIONAL", "") == "false" {
-    "src/ProtocolAdapter.sol:ProtocolAdapter"
-} else {
-    error("IS_MIGRATIONAL must be true or false, not '" + env("IS_MIGRATIONAL", "") + "'")
-}
-
-# Verify a deployment — the implementation the proxy starts on and the ERC-1967 proxy pointing at it — on both explorers;
+# Verify a deployment — the protocol adapter implementation and the ERC-1967 proxy pointing at it — on both explorers;
 # a failure on the implementation does not stop the proxy
 contracts-verify-deployment implementation proxy chain:
     #!/usr/bin/env bash
     set -uo pipefail
     status=0
-    just contracts-verify {{implementation}} {{initial_impl_contract}} {{chain}} || status=1
+    just contracts-verify-impl {{implementation}} {{chain}} || status=1
     just contracts-verify-proxy {{proxy}} {{chain}} || status=1
     exit $status
 
