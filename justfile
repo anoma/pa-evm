@@ -82,9 +82,7 @@ contracts-gen-bindings:
     # `forge bind` builds without bytecode, so it reads these artifacts.
     cd contracts && forge clean && forge build \
         src/ProtocolAdapter.sol \
-        src/MigrationalProtocolAdapter.sol \
         src/interfaces/IProtocolAdapter.sol \
-        src/interfaces/IMigrational.sol \
         src/interfaces/ICommitmentTree.sol \
         src/interfaces/INullifierSet.sol \
         src/interfaces/ILogicRefDenylist.sol \
@@ -93,7 +91,7 @@ contracts-gen-bindings:
         test/DeploymentParameters.sol \
         && forge bind \
         --skip-build \
-        --select '^(ProtocolAdapter|IProtocolAdapter|MigrationalProtocolAdapter|IMigrational|ICommitmentTree|INullifierSet|ILogicRefDenylist|IKindTreeRoot|ERC1967Proxy|DeploymentParameters)$' \
+        --select '^(ProtocolAdapter|IProtocolAdapter|ICommitmentTree|INullifierSet|ILogicRefDenylist|IKindTreeRoot|ERC1967Proxy|DeploymentParameters)$' \
         --bindings-path ../crates/bindings/src/generated/ \
         --module \
         --overwrite
