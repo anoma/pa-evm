@@ -32,7 +32,7 @@ contract ProposeProtocolAdapterUpgradeTest is RiscZeroRouterFixture, SafeFixture
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
         _owner = makeAddr("safe owner");
-        _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
+        _deploySafeAt({target: deployScript.PROXY_OWNER_PRODUCTION(), owner: _owner});
 
         (_productionProxy, _implementation,,) = deployScript.run({isProduction: true});
         (_stagingProxy,,,) = deployScript.run({isProduction: false});

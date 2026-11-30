@@ -27,7 +27,7 @@ abstract contract SafeFixture is Test {
     }
 
     /// @notice Deploys a Safe with a single owner and a threshold of one, and installs it at the target address.
-    function _deploySafeAt(address owner, address target) internal returns (address safe) {
+    function _deploySafeAt(address target, address owner) internal returns (address safe) {
         address deployed = _deploySafe(owner);
 
         vm.etch(target, deployed.code);

@@ -11,7 +11,7 @@ contract SafeFixtureTest is SafeFixture {
         address owner = makeAddr("safe owner");
         address target = makeAddr("target");
 
-        assertEq(_deploySafeAt(owner, target), target, "the Safe is not at the target");
+        assertEq(_deploySafeAt({target: target, owner: owner}), target, "the Safe is not at the target");
 
         address[] memory owners = IOwnerManager(target).getOwners();
         assertEq(owners.length, 1, "the Safe does not have exactly one owner");
