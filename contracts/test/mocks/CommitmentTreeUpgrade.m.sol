@@ -45,7 +45,6 @@ contract CommitmentTreeLegacyMock is Initializable, UUPSUpgradeable {
     function _authorizeUpgrade(address newImplementation) internal override {}
 
     function _getCommitmentTreeStorage() internal pure returns (CommitmentTreeStorage storage commitmentTreeStorage) {
-        // forge-lint: disable-next-item(inline-assembly)
         // solhint-disable-next-line no-inline-assembly
         assembly {
             commitmentTreeStorage.slot := _COMMITMENT_TREE_STORAGE_SLOT

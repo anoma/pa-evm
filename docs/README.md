@@ -1,6 +1,6 @@
 # Protocol Adapter
 
-This folder specifies the protocol adapter, the contract that executes the transactions of the Anoma Resource Machine (ARM) on EVM chains. The glossary of this repository, [`CONTEXT.md`](../CONTEXT.md#language), defines the terms. [`RELEASE_CHECKLIST.md`](../RELEASE_CHECKLIST.md) and [`MIGRATION_CHECKLIST.md`](../MIGRATION_CHECKLIST.md) have the commands.
+This folder specifies the protocol adapter, the contract that executes the transactions of the Anoma Resource Machine (ARM) on EVM chains. The glossary of this repository, [`CONTEXT.md`](../CONTEXT.md#language), defines the terms. [`RELEASE_CHECKLIST.md`](../RELEASE_CHECKLIST.md) has the commands.
 
 ## 1. Summary
 

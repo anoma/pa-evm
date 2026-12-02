@@ -28,13 +28,13 @@ The protocol adapter runs in two environments, recorded per chain in [`./crates/
 
 Changes flow one way, `next` → `staging` → `main`, and the promotion pull request is the gate:
 
-- **`next`** integrates feature branches. Nothing is asserted about deployments, so a version bump is green before anything is deployed.
+- **`next`** integrates feature branches. Nothing requires a deployment to run the source, so a version bump is green before anything is deployed.
 - **`staging`** receives `next`. A pull request into it requires every entry in the staging section to run the source version, checked with `VERIFY_STAGING_DEPLOYMENTS`.
 - **`main`** receives `staging`. A pull request into it requires every entry in the production section to run the source version, carry no prerelease suffix, and be owned by a Safe, checked with `VERIFY_PRODUCTION_DEPLOYMENTS`.
 
-In both environments, a proxy deployed with `IS_MIGRATIONAL=true` may run the migrational implementation of the source version until its completion run. The deployment wallet owns it until then, so the production gate fails for a production proxy until the completion run transfers it to the Safe.
+Every CI run also tests the upgrade of each recorded proxy to the source. The test runs the upgrade in an `eth_call`, so it changes no chain, and checks that the proxy keeps its state. It also checks that production runs the version of the `anoma-pa-evm` package or of the source. `VERIFY_RECORDED_UPGRADES` turns the test on.
 
-The flags gate the deployment tests, which live in the bindings crate beside the record they check; unset, they skip and read no chain.
+The two `VERIFY_*_DEPLOYMENTS` flags gate the deployment tests, which live in the bindings crate beside the record they check; unset, they skip and read no chain.
 
 Deploy or upgrade **every** chain of an environment before opening its promotion pull request — one chain left behind blocks the promotion for all of them.
 
@@ -90,14 +90,13 @@ These apply to all three cases and are done once per session.
   export ETHERSCAN_API_KEY=<KEY>
   ```
 
-- [ ] Select the environment and the implementation the proxy starts on. `IS_PRODUCTION` picks the CREATE2 salt and, for a plain proxy, the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). `IS_MIGRATIONAL` starts the proxy on the migrational implementation instead of the plain one, owned by the staging proxy owner in both environments; set it to `true` only for a chain that ran a legacy protocol adapter, as [`MIGRATION_CHECKLIST.md`](./MIGRATION_CHECKLIST.md) describes. Both are deliberately kept out of `contracts/.env` so that they are a conscious choice per session.
+- [ ] Select the environment. `IS_PRODUCTION` picks the allowed callers of the implementation in [`DeployProtocolAdapterImplementation.s.sol`](./contracts/script/DeployProtocolAdapterImplementation.s.sol), and the CREATE2 salt and the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). It is deliberately kept out of `contracts/.env` so that it is a conscious choice per session.
 
   ```sh
   export IS_PRODUCTION=false
-  export IS_MIGRATIONAL=false
   ```
 
-  Only `just contracts-simulate-proxy` and `just contracts-deploy-proxy` read `IS_MIGRATIONAL`. `IS_PRODUCTION` also selects the record that the migration recipes and the recipes the deployment wallet executes directly (`contracts-*-staging-*`) read the proxy from. The recipes that propose to the Safe (`contracts-*-production-*`) always read the production proxy.
+  `IS_PRODUCTION` also selects the record that the recipes the deployment wallet executes directly (`contracts-*-staging-*`) read the proxy from. The recipes that propose to the Safe (`contracts-*-production-*`) always read the production proxy.
 
 ## Releasing a new Protocol Adapter Version
 
@@ -226,15 +225,16 @@ For each chain in the `staging` section of the record:
 
 - [ ] On a branch off `next`, strip the `-rc.N` suffix from `VERSION` and from the `bindings` package version, and merge it into `next`.
 
-- [ ] Repeat steps 2 to 4. The release version is a different implementation at a different address, so it has to be deployed to staging and promoted like any other candidate. This is the extra staging deploy round a release costs, and it is what lets production run the exact implementation staging validated.
+- [ ] Repeat steps 2 to 4. The release version is a different implementation at a different address, so it has to be deployed to staging and promoted like any other candidate. This is the extra staging deploy round a release costs, and it is what lets production run the code staging validated, with the production allowed callers.
 
 ### 7. Upgrade Production
 
 For each chain in the `production` section of the record:
 
-- [ ] **Deploy** the implementation, unless the chain is also a staging chain — step 6 deployed it there already, and `just contracts-deploy-impl` reverts with `ImplementationAlreadyDeployed` if it exists. The implementation is shared by both environments.
+- [ ] **Deploy** the production implementation. It has the production allowed callers, so it is not the staging implementation, and each chain needs its own deployment. `just contracts-deploy-impl` reverts with `ImplementationAlreadyDeployed` if it exists.
 
   ```sh
+  export IS_PRODUCTION=true
   just contracts-deploy-impl deployer <CHAIN>
   ```
 
@@ -291,9 +291,11 @@ For each chain in the `production` section of the record:
 
 - [ ] Create new [GH releases](https://github.com/anoma/pa-evm/releases) for both packages, and publish both as in step 5.
 
+- [ ] On a branch off `next`, bump the `anoma-pa-evm` dependency in [`./contracts/foundry.toml`](./contracts/foundry.toml) and in [`ProtocolAdapter.deployedUpgrade.t.sol`](./contracts/test/ProtocolAdapter.deployedUpgrade.t.sol) to `X.Y.Z`, with the names that carry the version (`ProtocolAdapter_vX_Y_Z`, `_VX_Y_Z_IMPLEMENTATION`), and in [`ProtocolAdapter.recordedUpgrade.t.sol`](./contracts/test/ProtocolAdapter.recordedUpgrade.t.sol). The deployed upgrade test upgrades a proxy from this package to the source and compares the storage layouts, and the upgrade recipes run it first, so the package must be the implementation that production runs. If this bump is missed, the recorded upgrade test fails at the next `VERSION` bump.
+
 ## Deploying a Version to a Chain new to an Environment
 
-A chain can be new to one environment and not to the other. The implementation is shared by both, so where the other environment already runs this version only the proxy is deployed.
+A chain can be new to one environment and not to the other. Each environment has its own implementation, and the proxy recipe also deploys the implementation of the environment if the chain does not have it yet.
 
 ### 1. Deploy and Verify the Protocol Adapter
 
@@ -303,7 +305,6 @@ For **staging**:
 
   ```sh
   export IS_PRODUCTION=false
-  export IS_MIGRATIONAL=false
   ```
 
 For **production**:
@@ -314,7 +315,6 @@ For **production**:
 
   ```sh
   export IS_PRODUCTION=true
-  export IS_MIGRATIONAL=false
   ```
 
   The proxy is owned by the Safe from its constructor, so there is no ownership transfer. This is the only production step that needs no signer action.

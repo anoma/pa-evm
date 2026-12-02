@@ -5,8 +5,7 @@ import {DeploymentsJson} from "./DeploymentsJson.sol";
 
 /// @title RecordedDeployments
 /// @author Anoma Foundation, 2026
-/// @notice Reads the protocol adapter deployments each environment records, and the legacy protocol adapters they
-/// copy the state from, from `crates/bindings/deployments.json`.
+/// @notice Reads the protocol adapter deployments each environment records from `crates/bindings/deployments.json`.
 /// @dev The file is the only record. The bindings crate embeds it and checks it against the chains.
 /// @custom:security-contact security@anoma.foundation
 library RecordedDeployments {
@@ -27,12 +26,6 @@ library RecordedDeployments {
         Proxy proxy;
     }
 
-    /// @notice A legacy protocol adapter, which a migrational proxy on the same chain copies the state from.
-    struct LegacyDeployment {
-        uint256 chainId;
-        address protocolAdapter;
-    }
-
     /// @notice The directory of the bindings package that holds the records, relative to the project root.
     string internal constant _DIRECTORY = "../crates/bindings";
 
@@ -49,14 +42,6 @@ library RecordedDeployments {
         });
     }
 
-    /// @notice Returns the legacy protocol adapter of a chain.
-    /// @param chainId The chain ID to look for.
-    /// @return protocolAdapter The legacy protocol adapter, or the zero address if the chain ran none.
-    function legacyProtocolAdapter(uint256 chainId) internal view returns (address protocolAdapter) {
-        protocolAdapter =
-            DeploymentsJson.addressOf({json: _records(), key: "legacy", chainId: chainId, field: "protocolAdapter"});
-    }
-
     /// @notice Returns the deployments an environment records.
     /// @param isProduction Whether to return the production or the staging environment.
     /// @return recorded The recorded deployments.
@@ -64,14 +49,6 @@ library RecordedDeployments {
         bytes memory encoded =
             DeploymentsJson.entries({json: _records(), key: DeploymentsJson.environment(isProduction)});
         recorded = abi.decode(encoded, (Deployment[]));
-    }
-
-    /// @notice Returns the legacy protocol adapters, which `anoma-pa-evm-bindings` 2.3.0 records in `addresses.rs`,
-    /// except Aurora, which is deprecated.
-    /// @return recorded The recorded deployments of the legacy protocol adapters.
-    function legacy() internal view returns (LegacyDeployment[] memory recorded) {
-        bytes memory encoded = DeploymentsJson.entries({json: _records(), key: "legacy"});
-        recorded = abi.decode(encoded, (LegacyDeployment[]));
     }
 
     /// @notice Returns the content of the records file.
