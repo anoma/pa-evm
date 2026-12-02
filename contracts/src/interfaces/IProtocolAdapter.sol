@@ -137,7 +137,7 @@ interface IProtocolAdapter {
     event ApplicationPayload(bytes32 indexed tag, uint256 index, bytes blob);
 
     /// @notice Executes a transaction by adding the commitments and nullifiers to the commitment tree and nullifier
-    /// set, respectively.
+    /// set, respectively. Only the two allowed callers can execute a transaction.
     /// @param transaction The transaction to execute.
     function execute(Transaction calldata transaction) external;
 
@@ -164,4 +164,12 @@ interface IProtocolAdapter {
     /// @notice The RISC Zero verifier selector associated with the protocol adapter.
     /// @return verifierSelector The RISC Zero verifier selector.
     function RISC_ZERO_VERIFIER_SELECTOR() external view returns (bytes4 verifierSelector);
+
+    /// @notice The first of the two accounts that can call `execute`.
+    /// @return allowedCaller The first allowed caller.
+    function ALLOWED_CALLER_1() external view returns (address allowedCaller);
+
+    /// @notice The second of the two accounts that can call `execute`.
+    /// @return allowedCaller The second allowed caller.
+    function ALLOWED_CALLER_2() external view returns (address allowedCaller);
 }

@@ -45,6 +45,12 @@ contract ProtocolAdapter is
     string public constant override VERSION = "2.0.0";
 
     /// @inheritdoc IProtocolAdapter
+    address public constant override ALLOWED_CALLER_1 = 0x05E4CDa72C7C00B1cf8afb2b0e7df01AF50AaD5c;
+
+    /// @inheritdoc IProtocolAdapter
+    address public constant override ALLOWED_CALLER_2 = 0x39De2f775967573fEFA93195CBa10f4d3A5E0f50;
+
+    /// @inheritdoc IProtocolAdapter
     /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
     address public immutable override RISC_ZERO_VERIFIER_ROUTER;
 
@@ -57,6 +63,10 @@ contract ProtocolAdapter is
 
     /// @notice Thrown if the constructor gets zero as the RISC Zero verifier selector.
     error ZeroRiscZeroVerifierSelectorNotAllowed();
+
+    /// @notice Thrown if the caller of `execute` is not one of the two allowed callers.
+    /// @param caller The caller of `execute`.
+    error CallerNotAllowed(address caller);
 
     /// @notice Thrown if a transaction has no actions.
     error EmptyTransactionNotAllowed();
@@ -105,6 +115,8 @@ contract ProtocolAdapter is
     // slither-disable-start reentrancy-no-eth,reentrancy-benign
     /// @inheritdoc IProtocolAdapter
     function execute(Transaction calldata transaction) external override nonReentrant whenNotPaused {
+        require(msg.sender == ALLOWED_CALLER_1 || msg.sender == ALLOWED_CALLER_2, CallerNotAllowed(msg.sender));
+
         uint256 actionCount = transaction.actions.length;
 
         // Reject the empty transaction so that the delta and aggregation proofs are verified unconditionally.

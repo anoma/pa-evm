@@ -30,6 +30,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
     RiscZeroVerifierRouter internal _router;
     RiscZeroMockVerifier internal _mockVerifier;
     ProtocolAdapter internal _mockPa;
+    address internal _caller;
     SafeSmartAccount internal _safe;
     uint256 internal _signerKey;
     address internal _fwd;
@@ -51,6 +52,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
                 opts
             )
         );
+        _caller = _mockPa.ALLOWED_CALLER_1();
 
         _fwd = address(new ForwarderExample({protocolAdapter: address(_mockPa), logicRef: _CARRIER_LOGIC_REF}));
     }
@@ -147,6 +149,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
             vm.transaction({mockVerifier: _mockVerifier, actionResources: TxGen.oneAction(resources)});
 
         vm.expectRevert(ReentrancyGuardTransient.ReentrancyGuardReentrantCall.selector, address(_mockPa));
+        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
