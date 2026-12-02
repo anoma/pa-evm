@@ -22,6 +22,13 @@ checksum = "f8f1c11c0242b67fa0105fc64e4146048d26abdb43f6854c64f68be8825ec9af"
 integrity = "8525fe0aead22242f99a432e578ff46cc8a9d17d4fcc6e74886acfab4490612e"
 
 [[dependencies]]
+name = "anoma-pa-evm"
+version = "2.0.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/anoma-pa-evm/2_0_0_19-11-2026_18:00:40_contracts.zip"
+checksum = "07425ea5635c56c773315f07a79fd1d1473c3d93444974189c1fff7df1f1e749"
+integrity = "e7eac566a662264f4c3cf25c49f18ea2a451fdb7656a7a92a145ddd2049f7670"
+
+[[dependencies]]
 name = "anoma-risc0-deployments"
 version = "2.0.1"
 url = "https://soldeer-revisions.s3.amazonaws.com/anoma-risc0-deployments/2_0_1_18-11-2026_19:09:17_contracts.zip"

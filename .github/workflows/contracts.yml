@@ -78,6 +78,9 @@ jobs:
 
       - name: Run Forge tests
         run: just contracts-test
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
+          VERIFY_RECORDED_UPGRADES: true
 
       - name: Check that the gas report is up-to-date
         run: just contracts-gas-report-check

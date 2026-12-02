@@ -135,8 +135,12 @@ contracts-deploy-proxy deployer chain *args:
         --sig "run(bool)" $IS_PRODUCTION \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
+# Upgrade a proxy from the deployed implementation to this source, which compares the storage layouts, and upgrade each recorded proxy to this source in an `eth_call`
+contracts-test-deployed-upgrade:
+    cd contracts && VERIFY_RECORDED_UPGRADES=true forge test --force --match-contract 'ProtocolAdapter(Deployed|Recorded)UpgradeTest'
+
 # Simulate the staging upgrade (dry-run): validates the upgrade and runs it locally as the staging proxy owner
-contracts-simulate-staging-upgrade chain *args:
+contracts-simulate-staging-upgrade chain *args: contracts-test-deployed-upgrade
     @echo "IS_PRODUCTION: $IS_PRODUCTION"
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
@@ -145,7 +149,7 @@ contracts-simulate-staging-upgrade chain *args:
         --rpc-url {{chain}} {{ args }}
 
 # Execute the staging upgrade to the deployed implementation as the proxy owner
-contracts-execute-staging-upgrade deployer chain *args:
+contracts-execute-staging-upgrade deployer chain *args: contracts-test-deployed-upgrade
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/staging/ExecuteProtocolAdapterUpgrade.s.sol:ExecuteProtocolAdapterUpgrade \
@@ -153,7 +157,7 @@ contracts-execute-staging-upgrade deployer chain *args:
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
 # Simulate the production upgrade proposal (dry-run): simulates the Safe executing the upgrade
-contracts-simulate-production-upgrade-proposal proposer chain *args:
+contracts-simulate-production-upgrade-proposal proposer chain *args: contracts-test-deployed-upgrade
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/production/ProposeProtocolAdapterUpgrade.s.sol:ProposeProtocolAdapterUpgrade \
@@ -161,7 +165,7 @@ contracts-simulate-production-upgrade-proposal proposer chain *args:
         --rpc-url {{chain}} {{ args }}
 
 # Propose the production upgrade to the deployed implementation to the owning Safe (proposer = unlocked deployer)
-contracts-propose-production-upgrade deployer proposer chain *args:
+contracts-propose-production-upgrade deployer proposer chain *args: contracts-test-deployed-upgrade
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/production/ProposeProtocolAdapterUpgrade.s.sol:ProposeProtocolAdapterUpgrade \

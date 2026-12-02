@@ -28,11 +28,13 @@ The protocol adapter runs in two environments, recorded per chain in [`./crates/
 
 Changes flow one way, `next` → `staging` → `main`, and the promotion pull request is the gate:
 
-- **`next`** integrates feature branches. Nothing is asserted about deployments, so a version bump is green before anything is deployed.
+- **`next`** integrates feature branches. Nothing requires a deployment to run the source, so a version bump is green before anything is deployed.
 - **`staging`** receives `next`. A pull request into it requires every entry in the staging section to run the source version, checked with `VERIFY_STAGING_DEPLOYMENTS`.
 - **`main`** receives `staging`. A pull request into it requires every entry in the production section to run the source version, carry no prerelease suffix, and be owned by a Safe, checked with `VERIFY_PRODUCTION_DEPLOYMENTS`.
 
-The flags gate the deployment tests, which live in the bindings crate beside the record they check; unset, they skip and read no chain.
+Every CI run also tests the upgrade of each recorded proxy to the source. The test runs the upgrade in an `eth_call`, so it changes no chain, and checks that the proxy keeps its state. It also checks that production runs the version of the `anoma-pa-evm` package or of the source. `VERIFY_RECORDED_UPGRADES` turns the test on.
+
+The two `VERIFY_*_DEPLOYMENTS` flags gate the deployment tests, which live in the bindings crate beside the record they check; unset, they skip and read no chain.
 
 Deploy or upgrade **every** chain of an environment before opening its promotion pull request — one chain left behind blocks the promotion for all of them.
 
@@ -287,6 +289,8 @@ For each chain in the `production` section of the record:
   - [ ] `bindings/vA.0.0`, where `A` is the last `MAJOR` version number incremented by 1.
 
 - [ ] Create new [GH releases](https://github.com/anoma/pa-evm/releases) for both packages, and publish both as in step 5.
+
+- [ ] On a branch off `next`, bump the `anoma-pa-evm` dependency in [`./contracts/foundry.toml`](./contracts/foundry.toml) and in [`ProtocolAdapter.deployedUpgrade.t.sol`](./contracts/test/ProtocolAdapter.deployedUpgrade.t.sol) to `X.Y.Z`, with the names that carry the version (`ProtocolAdapter_vX_Y_Z`, `_VX_Y_Z_IMPLEMENTATION`), and in [`ProtocolAdapter.recordedUpgrade.t.sol`](./contracts/test/ProtocolAdapter.recordedUpgrade.t.sol). The deployed upgrade test upgrades a proxy from this package to the source and compares the storage layouts, and the upgrade recipes run it first, so the package must be the implementation that production runs. If this bump is missed, the recorded upgrade test fails at the next `VERSION` bump.
 
 ## Deploying a Version to a Chain new to an Environment
 
