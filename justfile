@@ -135,9 +135,9 @@ contracts-deploy-proxy deployer chain *args:
         --sig "run(bool)" $IS_PRODUCTION \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
-# Upgrade a proxy from the deployed implementation to this source, which compares the storage layouts
+# Upgrade a proxy from the deployed implementation to this source, which compares the storage layouts, and upgrade each recorded proxy to this source in an `eth_call`
 contracts-test-deployed-upgrade:
-    cd contracts && forge test --force --match-path test/ProtocolAdapter.deployedUpgrade.t.sol
+    cd contracts && VERIFY_RECORDED_UPGRADES=true forge test --force --match-contract 'ProtocolAdapter(Deployed|Recorded)UpgradeTest'
 
 # Simulate the staging upgrade (dry-run): validates the upgrade and runs it locally as the staging proxy owner
 contracts-simulate-staging-upgrade chain *args: contracts-test-deployed-upgrade
