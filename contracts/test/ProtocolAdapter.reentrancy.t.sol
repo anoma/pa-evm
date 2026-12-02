@@ -46,7 +46,9 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
-                "ProtocolAdapter.sol", abi.encodeCall(ProtocolAdapter.initialize, (address(_safe))), opts
+                "out/ProtocolAdapter.sol/ProtocolAdapter.json",
+                abi.encodeCall(ProtocolAdapter.initialize, (address(_safe))),
+                opts
             )
         );
 

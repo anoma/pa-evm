@@ -32,7 +32,11 @@ contract ProtocolAdapterKindTreeRootTest is Test {
         opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
-            Upgrades.deployUUPSProxy("ProtocolAdapter.sol", abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)), opts)
+            Upgrades.deployUUPSProxy(
+                "out/ProtocolAdapter.sol/ProtocolAdapter.json",
+                abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)),
+                opts
+            )
         );
     }
 

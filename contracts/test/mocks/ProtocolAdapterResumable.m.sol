@@ -4,7 +4,7 @@ pragma solidity ^0.8.30;
 import {ProtocolAdapter} from "../../src/ProtocolAdapter.sol";
 
 /// @notice A mock protocol adapter upgrade implementation to that resumes operations by unpausing.
-/// @custom:oz-upgrades-from ProtocolAdapter
+/// @custom:oz-upgrades-from src/ProtocolAdapter.sol:ProtocolAdapter
 /// @custom:oz-upgrades-unsafe-allow missing-initializer
 contract ProtocolAdapterResumableMock is ProtocolAdapter {
     /// @custom:oz-upgrades-unsafe-allow constructor state-variable-immutable

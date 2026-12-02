@@ -30,7 +30,11 @@ contract ProtocolAdapterInitializationTest is Test {
         opts.constructorData = abi.encode(_router, _verifier.SELECTOR());
 
         _pa = ProtocolAdapter(
-            Upgrades.deployUUPSProxy("ProtocolAdapter.sol", abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)), opts)
+            Upgrades.deployUUPSProxy(
+                "out/ProtocolAdapter.sol/ProtocolAdapter.json",
+                abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)),
+                opts
+            )
         );
     }
 
