@@ -90,7 +90,7 @@ These apply to all three cases and are done once per session.
   export ETHERSCAN_API_KEY=<KEY>
   ```
 
-- [ ] Select the environment. `IS_PRODUCTION` picks the CREATE2 salt and the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). It is deliberately kept out of `contracts/.env` so that it is a conscious choice per session.
+- [ ] Select the environment. `IS_PRODUCTION` picks the allowed callers of the implementation in [`DeployProtocolAdapterImplementation.s.sol`](./contracts/script/DeployProtocolAdapterImplementation.s.sol), and the CREATE2 salt and the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). It is deliberately kept out of `contracts/.env` so that it is a conscious choice per session.
 
   ```sh
   export IS_PRODUCTION=false
@@ -225,15 +225,16 @@ For each chain in the `staging` section of the record:
 
 - [ ] On a branch off `next`, strip the `-rc.N` suffix from `VERSION` and from the `bindings` package version, and merge it into `next`.
 
-- [ ] Repeat steps 2 to 4. The release version is a different implementation at a different address, so it has to be deployed to staging and promoted like any other candidate. This is the extra staging deploy round a release costs, and it is what lets production run the exact implementation staging validated.
+- [ ] Repeat steps 2 to 4. The release version is a different implementation at a different address, so it has to be deployed to staging and promoted like any other candidate. This is the extra staging deploy round a release costs, and it is what lets production run the code staging validated, with the production allowed callers.
 
 ### 7. Upgrade Production
 
 For each chain in the `production` section of the record:
 
-- [ ] **Deploy** the implementation, unless the chain is also a staging chain — step 6 deployed it there already, and `just contracts-deploy-impl` reverts with `ImplementationAlreadyDeployed` if it exists. The implementation is shared by both environments.
+- [ ] **Deploy** the production implementation. It has the production allowed callers, so it is not the staging implementation, and each chain needs its own deployment. `just contracts-deploy-impl` reverts with `ImplementationAlreadyDeployed` if it exists.
 
   ```sh
+  export IS_PRODUCTION=true
   just contracts-deploy-impl deployer <CHAIN>
   ```
 
@@ -294,7 +295,7 @@ For each chain in the `production` section of the record:
 
 ## Deploying a Version to a Chain new to an Environment
 
-A chain can be new to one environment and not to the other. The implementation is shared by both, so where the other environment already runs this version only the proxy is deployed.
+A chain can be new to one environment and not to the other. Each environment has its own implementation, and the proxy recipe also deploys the implementation of the environment if the chain does not have it yet.
 
 ### 1. Deploy and Verify the Protocol Adapter
 

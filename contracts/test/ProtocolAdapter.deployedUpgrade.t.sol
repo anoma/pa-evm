@@ -89,7 +89,9 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
         address deployedImplementation = Upgrades.getImplementationAddress(address(_pa));
 
         Options memory opts;
-        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
+        opts.constructorData = abi.encode(
+            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
+        );
         opts.referenceContract = _V2_0_0_IMPLEMENTATION;
         Upgrades.upgradeProxy({
             proxy: address(_pa), contractName: _SOURCE_IMPLEMENTATION, data: "", opts: opts, tryCaller: _OWNER

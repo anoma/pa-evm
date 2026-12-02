@@ -36,7 +36,9 @@ contract ProtocolAdapterDenylistTest is Test {
         (_router,, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
+        opts.constructorData = abi.encode(
+            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
+        );
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(

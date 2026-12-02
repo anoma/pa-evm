@@ -5,7 +5,7 @@ This document specifies how the protocol adapter can change after its deployment
 ## 1. Contracts
 
 - **Proxy.** An `ERC1967Proxy` at a CREATE2 address. The address depends on the salt of the environment and on the deployment code, which contains the first implementation and the first owner. Each upgrade keeps the address, the commitment tree, the nullifier set, the kind tree root and the denylists.
-- **Implementation.** `ProtocolAdapter`. Its constructor stores the address of the RISC Zero router and the verifier selector as the immutables `RISC_ZERO_VERIFIER_ROUTER` and `RISC_ZERO_VERIFIER_SELECTOR`. The code also contains `VERSION`, the verifying keys of the compliance circuit and the aggregation circuit (`VerifyingKeys._COMPLIANCE`, `VerifyingKeys._BATCH_AGGREGATION_EVM`), and the two allowed callers (`ALLOWED_CALLER_1`, `ALLOWED_CALLER_2`). So a change of any of these values needs an upgrade. After an upgrade that changes a verifying key or the verifier selector, each proof for the old values fails. Both environments deploy an implementation with the same CREATE2 salt, so they use the same implementation of a version on a chain.
+- **Implementation.** `ProtocolAdapter`. Its constructor stores the address of the RISC Zero router, the verifier selector and the two allowed callers as the immutables `RISC_ZERO_VERIFIER_ROUTER`, `RISC_ZERO_VERIFIER_SELECTOR`, `ALLOWED_CALLER_1` and `ALLOWED_CALLER_2`. The code also contains `VERSION` and the verifying keys of the compliance circuit and the aggregation circuit (`VerifyingKeys._COMPLIANCE`, `VerifyingKeys._BATCH_AGGREGATION_EVM`). So a change of any of these values needs an upgrade. After an upgrade that changes a verifying key or the verifier selector, each proof for the old values fails. Each environment has its own allowed callers, so the two environments use different implementations of a version on a chain. Both deploy them with the same CREATE2 salt.
 - **State.** The four state contracts keep their data in the ERC-7201 namespaces `anoma.storage.CommitmentTree`, `anoma.storage.NullifierSet`, `anoma.storage.KindTreeRoot` and `anoma.storage.LogicRefDenylist`. The recipe `contracts-storage-check` fails if a contract uses a normal storage slot.
 - **RISC Zero router.** It sends each proof to the verifier of the selector in the first four bytes of the proof. The protocol adapter accepts only proofs with its own selector, else it reverts with `RiscZeroVerifierSelectorMismatch`. A proof shorter than the four bytes of the selector reverts with `RiscZeroProofTooShort`.
 
@@ -52,12 +52,16 @@ The protocol adapter accepts every valid proof, from any prover. So only contrac
 
 ## 5. Parameters
 
-| Name                               | Value                                        | Use                                                       |
-| ---------------------------------- | -------------------------------------------- | --------------------------------------------------------- |
-| `Parameters.PROXY_SALT_STAGING`    | `"ProtocolAdapterProxyStaging"`              | CREATE2 salt of the staging proxies                       |
-| `Parameters.PROXY_SALT_PRODUCTION` | `"ProtocolAdapterProxyProduction"`           | CREATE2 salt of the production proxies                    |
-| `Parameters.IMPLEMENTATION_SALT`   | `"ProtocolAdapterImpl"`                      | CREATE2 salt of the implementations, in both environments |
-| `Parameters.DEPLOYMENT_WALLET`     | `0x61462bE56782568376f9cB069382EFa72764a407` | Owner in staging                                          |
-| `Parameters.PA_MULTISIG`           | `0xE9082Ac8Aa2Fb27DEfDBAC604921C196b884Da10` | Owner in production                                       |
+| Name                                     | Value                                        | Use                                                                                 |
+| ---------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `Parameters.PROXY_SALT_STAGING`          | `"ProtocolAdapterProxyStaging"`              | CREATE2 salt of the staging proxies                                                 |
+| `Parameters.PROXY_SALT_PRODUCTION`       | `"ProtocolAdapterProxyProduction"`           | CREATE2 salt of the production proxies                                              |
+| `Parameters.IMPLEMENTATION_SALT`         | `"ProtocolAdapterImpl"`                      | CREATE2 salt of the implementations, in both environments                           |
+| `Parameters.DEPLOYMENT_WALLET`           | `0x61462bE56782568376f9cB069382EFa72764a407` | Owner in staging                                                                    |
+| `Parameters.PA_MULTISIG`                 | `0xE9082Ac8Aa2Fb27DEfDBAC604921C196b884Da10` | Owner in production                                                                 |
+| `Parameters.ALLOWED_CALLER_1_STAGING`    | `0x2D3dCAc016162d4Af5ece914C55dDe305eefc26C` | First allowed caller in staging: the backend wallet                                 |
+| `Parameters.ALLOWED_CALLER_2_STAGING`    | `0x990c1773C28B985c2cf32C0a920192bD8717C871` | Second allowed caller in staging: the dev wallet, which sends the test transactions |
+| `Parameters.ALLOWED_CALLER_1_PRODUCTION` | `0x05E4CDa72C7C00B1cf8afb2b0e7df01AF50AaD5c` | First allowed caller in production: a backend wallet                                |
+| `Parameters.ALLOWED_CALLER_2_PRODUCTION` | `0x39De2f775967573fEFA93195CBa10f4d3A5E0f50` | Second allowed caller in production: a backend wallet                               |
 
 The RISC Zero router of each chain and the Groth16 verifier selector, which is the same on all chains, come from the package `anoma-risc0-deployments`. The deployment record, [`crates/bindings/deployments.json`](../crates/bindings/deployments.json), lists the protocol adapters of each environment and the legacy protocol adapter of each chain.

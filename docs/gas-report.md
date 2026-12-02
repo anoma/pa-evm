@@ -17,10 +17,11 @@
 | src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
 |--------------------------------------------------|-----------------|--------|--------|--------|---------|
 | Deployment Cost                                  | Deployment Size |        |        |        |         |
-|                                          3316821 |           15595 |        |        |        |         |
+|                                          3348113 |           15938 |        |        |        |         |
 |                                                  |                 |        |        |        |         |
 | Function Name                                    | Min             | Avg    | Median | Max    | # Calls |
-| ALLOWED_CALLER_1                                 |             197 |    197 |    197 |    197 |      54 |
+| ALLOWED_CALLER_1                                 |             203 |    203 |    203 |    203 |      57 |
+| ALLOWED_CALLER_2                                 |             536 |    536 |    536 |    536 |       3 |
 | EMPTY_KIND_TREE_ROOT                             |             307 |    307 |    307 |    307 |      10 |
 | RISC_ZERO_VERIFIER_ROUTER                        |             379 |    379 |    379 |    379 |       1 |
 | RISC_ZERO_VERIFIER_SELECTOR                      |             712 |    712 |    712 |    712 |       6 |
@@ -28,10 +29,10 @@
 | VERSION                                          |            1099 |   1099 |   1099 |   1099 |       2 |
 | commitmentCount                                  |            2743 |   2743 |   2743 |   2743 |       6 |
 | denyLogicRefs                                    |             434 |  29455 |  28122 |  53410 |      12 |
-| execute                                          |             684 | 163924 | 183677 | 420709 |      54 |
+| execute                                          |             684 | 162220 | 183717 | 420715 |      57 |
 | getImplementation                                |             661 |   1061 |    661 |   2661 |       5 |
 | getKindTreeRoot                                  |            2875 |   2875 |   2875 |   2875 |       5 |
-| initialize                                       |            3076 | 150644 | 152920 | 152920 |     123 |
+| initialize                                       |            3076 | 150733 | 152920 | 152920 |     128 |
 | isLogicRefDenied                                 |            2423 |   2426 |   2423 |   2430 |      13 |
 | isNullifierContained                             |            2799 |   2799 |   2799 |   2799 |       6 |
 | latestCommitmentTreeRoot                         |            4886 |   6574 |   6469 |   9102 |      10 |
