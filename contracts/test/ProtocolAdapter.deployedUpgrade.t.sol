@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {ERC1967Proxy} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol";
-import {ProtocolAdapter as ProtocolAdapter_v2_0_0} from "anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol";
+import {ProtocolAdapter as ProtocolAdapter_v2_0_1} from "anoma-pa-evm-2.0.1/src/ProtocolAdapter.sol";
 import {DeployRiscZeroContractsMock} from "anoma-risc0-deployments-2.0.1/test/script/DeployRiscZeroContractsMock.s.sol";
 import {Test, Vm} from "forge-std-1.17.0/src/Test.sol";
 import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
@@ -28,12 +28,12 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
 
     /// @notice The artifact of the package. Only `setUp` reads this path. The plugin keeps only the last folder of an
     /// artifact path, and `ProtocolAdapter.sol` selects the artifact of this source.
-    string internal constant _V2_0_0_IMPLEMENTATION_ARTIFACT = "out/src/ProtocolAdapter.sol/ProtocolAdapter.json";
+    string internal constant _V2_0_1_IMPLEMENTATION_ARTIFACT = "out/src/ProtocolAdapter.sol/ProtocolAdapter.json";
 
     /// @notice The name of the package's artifact for the plugin, which reads `<file>:<contract>` as
-    /// `out/<file>/<contract>.json`. The source path `dependencies/anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol` names no
+    /// `out/<file>/<contract>.json`. The source path `dependencies/anoma-pa-evm-2.0.1/src/ProtocolAdapter.sol` names no
     /// artifact: the plugin then searches by contract name, finds two artifacts and reverts.
-    string internal constant _V2_0_0_IMPLEMENTATION = "src/ProtocolAdapter.sol:ProtocolAdapter";
+    string internal constant _V2_0_1_IMPLEMENTATION = "src/ProtocolAdapter.sol:ProtocolAdapter";
 
     address internal constant _OWNER = address(uint160(1));
     bytes32 internal constant _DENIED_LOGIC_REF = keccak256("DENIED_LOGIC_REF");
@@ -42,6 +42,8 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
     RiscZeroVerifierRouter internal _router;
     RiscZeroMockVerifier internal _mockVerifier;
     ProtocolAdapter internal _pa;
+    address internal _allowedCaller1;
+    address internal _allowedCaller2;
 
     function setUp() public {
         assertEq(
@@ -50,20 +52,25 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
             "the source implementation artifact should come from this source"
         );
         assertEq(
-            _artifactSourcePath(_V2_0_0_IMPLEMENTATION_ARTIFACT),
-            "dependencies/anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol",
-            "the 2.0.0 implementation artifact should come from the package"
+            _artifactSourcePath(_V2_0_1_IMPLEMENTATION_ARTIFACT),
+            "dependencies/anoma-pa-evm-2.0.1/src/ProtocolAdapter.sol",
+            "the 2.0.1 implementation artifact should come from the package"
         );
 
         (_router,, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
-        ProtocolAdapter_v2_0_0 deployedImplementation = new ProtocolAdapter_v2_0_0({
-            riscZeroVerifierRouter: address(_router), riscZeroVerifierSelector: _mockVerifier.SELECTOR()
+        _allowedCaller1 = makeAddr("first allowed caller");
+        _allowedCaller2 = makeAddr("second allowed caller");
+        ProtocolAdapter_v2_0_1 deployedImplementation = new ProtocolAdapter_v2_0_1({
+            riscZeroVerifierRouter: address(_router),
+            riscZeroVerifierSelector: _mockVerifier.SELECTOR(),
+            allowedCaller1: _allowedCaller1,
+            allowedCaller2: _allowedCaller2
         });
         _pa = ProtocolAdapter(
             address(
                 new ERC1967Proxy(
-                    address(deployedImplementation), abi.encodeCall(ProtocolAdapter_v2_0_0.initialize, (_OWNER))
+                    address(deployedImplementation), abi.encodeCall(ProtocolAdapter_v2_0_1.initialize, (_OWNER))
                 )
             )
         );
@@ -73,6 +80,7 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
         (IProtocolAdapter.Transaction memory txn,) = vm.transaction({
             mockVerifier: _mockVerifier, nonce: bytes32(uint256(1)), actionCount: 1, consumedCount: 1, createdCount: 1
         });
+        vm.prank(_allowedCaller1);
         _pa.execute(txn);
 
         ILogicRefDenylist.DeniedLogicRef[] memory deniedLogicRefs = new ILogicRefDenylist.DeniedLogicRef[](1);
@@ -89,10 +97,8 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
         address deployedImplementation = Upgrades.getImplementationAddress(address(_pa));
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
-        opts.referenceContract = _V2_0_0_IMPLEMENTATION;
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR(), _allowedCaller1, _allowedCaller2);
+        opts.referenceContract = _V2_0_1_IMPLEMENTATION;
         Upgrades.upgradeProxy({
             proxy: address(_pa), contractName: _SOURCE_IMPLEMENTATION, data: "", opts: opts, tryCaller: _OWNER
         });

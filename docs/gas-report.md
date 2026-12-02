@@ -1,19 +1,3 @@
-| dependencies/anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
-|----------------------------------------------------------------------------------|-----------------|--------|--------|--------|---------|
-| Deployment Cost                                                                  | Deployment Size |        |        |        |         |
-|                                                                          3320625 |           15611 |        |        |        |         |
-|                                                                                  |                 |        |        |        |         |
-| Function Name                                                                    | Min             | Avg    | Median | Max    | # Calls |
-| UPGRADE_INTERFACE_VERSION                                                        |             818 |    818 |    818 |    818 |       1 |
-| commitmentCount                                                                  |            2699 |   2699 |   2699 |   2699 |       1 |
-| denyLogicRefs                                                                    |           26982 |  26982 |  26982 |  26982 |       1 |
-| execute                                                                          |          195544 | 195544 | 195544 | 195544 |       1 |
-| initialize                                                                       |          152876 | 152876 | 152876 | 152876 |       1 |
-| latestCommitmentTreeRoot                                                         |            7981 |   7981 |   7981 |   7981 |       1 |
-| pause                                                                            |           26172 |  26172 |  26172 |  26172 |       1 |
-| setKindTreeRoot                                                                  |            9051 |   9051 |   9051 |   9051 |       1 |
-| upgradeToAndCall                                                                 |           10853 |  10853 |  10853 |  10853 |       1 |
-
 | src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
 |--------------------------------------------------|-----------------|--------|--------|--------|---------|
 | Deployment Cost                                  | Deployment Size |        |        |        |         |
@@ -25,25 +9,25 @@
 | EMPTY_KIND_TREE_ROOT                             |             307 |    307 |    307 |    307 |      10 |
 | RISC_ZERO_VERIFIER_ROUTER                        |             379 |    379 |    379 |    379 |       1 |
 | RISC_ZERO_VERIFIER_SELECTOR                      |             712 |    712 |    712 |    712 |       6 |
-| UPGRADE_INTERFACE_VERSION                        |             862 |    862 |    862 |    862 |       2 |
+| UPGRADE_INTERFACE_VERSION                        |             862 |    862 |    862 |    862 |       3 |
 | VERSION                                          |            1099 |   1099 |   1099 |   1099 |       2 |
-| commitmentCount                                  |            2743 |   2743 |   2743 |   2743 |       6 |
-| denyLogicRefs                                    |             434 |  29455 |  28122 |  53410 |      12 |
-| execute                                          |             684 | 162220 | 183717 | 420715 |      57 |
+| commitmentCount                                  |            2743 |   2743 |   2743 |   2743 |       7 |
+| denyLogicRefs                                    |             434 |  29265 |  26998 |  53410 |      13 |
+| execute                                          |             684 | 162796 | 183717 | 420715 |      58 |
 | getImplementation                                |             661 |   1061 |    661 |   2661 |       5 |
 | getKindTreeRoot                                  |            2875 |   2875 |   2875 |   2875 |       5 |
-| initialize                                       |            3076 | 150733 | 152920 | 152920 |     128 |
+| initialize                                       |            3076 | 150750 | 152920 | 152920 |     129 |
 | isLogicRefDenied                                 |            2423 |   2426 |   2423 |   2430 |      13 |
 | isNullifierContained                             |            2799 |   2799 |   2799 |   2799 |       6 |
-| latestCommitmentTreeRoot                         |            4886 |   6574 |   6469 |   9102 |      10 |
+| latestCommitmentTreeRoot                         |            4886 |   6708 |   8052 |   9102 |      11 |
 | owner                                            |            2570 |   2570 |   2570 |   2570 |      31 |
-| pause                                            |             529 |  20322 |  26194 |  26194 |      13 |
+| pause                                            |             529 |  20742 |  26194 |  26194 |      14 |
 | paused                                           |            2400 |   2400 |   2400 |   2400 |       6 |
 | proxiableUUID                                    |             290 |    290 |    290 |    290 |       4 |
 | riscZeroVerifierPaused                           |            5527 |  10246 |  10973 |  10973 |      15 |
-| setKindTreeRoot                                  |             558 |   6157 |   8073 |   9073 |      10 |
+| setKindTreeRoot                                  |             558 |   6422 |   9073 |   9073 |      11 |
 | unpause                                          |             331 |   5116 |   5682 |   8769 |       4 |
-| upgradeToAndCall                                 |            1019 |   7776 |   3575 |  24333 |       6 |
+| upgradeToAndCall                                 |            1019 |   8219 |   3575 |  24333 |       7 |
 
 | src/examples/BlockTimeForwarder.sol:BlockTimeForwarder Contract |                 |     |        |     |         |
 |-----------------------------------------------------------------|-----------------|-----|--------|-----|---------|

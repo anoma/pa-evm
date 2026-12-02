@@ -6,7 +6,7 @@ import {UUPSUpgradeable} from "@openzeppelin-contracts-5.7.0/proxy/utils/UUPSUpg
 import {OwnableUpgradeable} from "@openzeppelin-contracts-upgradeable-5.7.0/access/OwnableUpgradeable.sol";
 import {IImplementation} from "anoma-forwarder-bases-3.1.1/src/interfaces/IImplementation.sol";
 import {IVersion} from "anoma-forwarder-bases-3.1.1/src/interfaces/IVersion.sol";
-import {ProtocolAdapter as ProtocolAdapter_v2_0_0} from "anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol";
+import {ProtocolAdapter as ProtocolAdapter_v2_0_1} from "anoma-pa-evm-2.0.1/src/ProtocolAdapter.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 
 import {DeploymentsJson} from "../script/libs/DeploymentsJson.sol";
@@ -77,14 +77,19 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
     {
         address riscZeroVerifierRouter = makeAddr("RISC Zero verifier router");
         bytes4 riscZeroVerifierSelector = bytes4(keccak256("RISC Zero verifier selector"));
-        string memory packageVersion = new ProtocolAdapter_v2_0_0({
-            riscZeroVerifierRouter: riscZeroVerifierRouter, riscZeroVerifierSelector: riscZeroVerifierSelector
+        address allowedCaller1 = makeAddr("first allowed caller");
+        address allowedCaller2 = makeAddr("second allowed caller");
+        string memory packageVersion = new ProtocolAdapter_v2_0_1({
+            riscZeroVerifierRouter: riscZeroVerifierRouter,
+            riscZeroVerifierSelector: riscZeroVerifierSelector,
+            allowedCaller1: allowedCaller1,
+            allowedCaller2: allowedCaller2
         }).VERSION();
         string memory sourceVersion = new ProtocolAdapter({
             riscZeroVerifierRouter: riscZeroVerifierRouter,
             riscZeroVerifierSelector: riscZeroVerifierSelector,
-            allowedCaller1: makeAddr("first allowed caller"),
-            allowedCaller2: makeAddr("second allowed caller")
+            allowedCaller1: allowedCaller1,
+            allowedCaller2: allowedCaller2
         }).VERSION();
         RecordedDeployments.Deployment[] memory deployments = RecordedDeployments.deployments({isProduction: true});
 
