@@ -68,11 +68,19 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
     }
 
     /// @notice The deployed upgrade test upgrades from the `anoma-pa-evm` package, so the package must have the version
-    /// that production runs. During a rollout, the production proxies run two versions.
-    function test_anoma_pa_evm_package_has_the_version_of_a_recorded_production_proxy() public onlyRecordedUpgrades {
+    /// that production runs. After a release, production runs the version of this source until the next version bump.
+    /// During a rollout, the production proxies run two versions.
+    function test_a_recorded_production_proxy_runs_the_version_of_the_anoma_pa_evm_package_or_of_this_source()
+        public
+        onlyRecordedUpgrades
+    {
+        address riscZeroVerifierRouter = makeAddr("RISC Zero verifier router");
+        bytes4 riscZeroVerifierSelector = bytes4(keccak256("RISC Zero verifier selector"));
         string memory packageVersion = new ProtocolAdapter_v2_0_0({
-            riscZeroVerifierRouter: makeAddr("RISC Zero verifier router"),
-            riscZeroVerifierSelector: bytes4(keccak256("RISC Zero verifier selector"))
+            riscZeroVerifierRouter: riscZeroVerifierRouter, riscZeroVerifierSelector: riscZeroVerifierSelector
+        }).VERSION();
+        string memory sourceVersion = new ProtocolAdapter({
+            riscZeroVerifierRouter: riscZeroVerifierRouter, riscZeroVerifierSelector: riscZeroVerifierSelector
         }).VERSION();
         RecordedDeployments.Deployment[] memory deployments = RecordedDeployments.deployments({isProduction: true});
 
@@ -88,7 +96,10 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
                 }),
                 (string)
             );
-            if (keccak256(bytes(version)) == keccak256(bytes(packageVersion))) {
+            if (
+                keccak256(bytes(version)) == keccak256(bytes(packageVersion))
+                    || keccak256(bytes(version)) == keccak256(bytes(sourceVersion))
+            ) {
                 return;
             }
             productionVersions = string.concat(productionVersions, " ", version);
@@ -96,8 +107,8 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
 
         fail(
             string.concat(
-                "the anoma-pa-evm package has version ",
-                packageVersion,
+                string.concat("the anoma-pa-evm package has version ", packageVersion, " and this source "),
+                sourceVersion,
                 string.concat(", but production runs", productionVersions)
             )
         );

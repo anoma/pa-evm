@@ -76,12 +76,11 @@ jobs:
       - name: Check that bindings are up-to-date
         run: just bindings-check
 
-      # Pull requests into `next` upgrade each recorded proxy to the source in an `eth_call`, before a release deploys it.
       - name: Run Forge tests
         run: just contracts-test
         env:
           ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
-          VERIFY_RECORDED_UPGRADES: ${{ github.base_ref == 'next' }}
+          VERIFY_RECORDED_UPGRADES: true
 
       - name: Check that the gas report is up-to-date
         run: just contracts-gas-report-check
