@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {ERC1967Proxy} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol";
-import {ProtocolAdapter as DeployedProtocolAdapter} from "anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol";
+import {ProtocolAdapter as ProtocolAdapter_v2_0_0} from "anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol";
 import {DeployRiscZeroContractsMock} from "anoma-risc0-deployments-2.0.1/test/script/DeployRiscZeroContractsMock.s.sol";
 import {Test, Vm} from "forge-std-1.17.0/src/Test.sol";
 import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
@@ -23,10 +23,10 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
     using TxGen for Vm;
 
     string internal constant _SOURCE_IMPLEMENTATION = "out/ProtocolAdapter.sol/ProtocolAdapter.json";
-    string internal constant _DEPLOYED_IMPLEMENTATION_ARTIFACT = "out/src/ProtocolAdapter.sol/ProtocolAdapter.json";
+    string internal constant _V2_0_0_IMPLEMENTATION_ARTIFACT = "out/src/ProtocolAdapter.sol/ProtocolAdapter.json";
 
     /// @notice The plugin reads the file name of this format as a path below `out/`, so it names the package's artifact.
-    string internal constant _DEPLOYED_IMPLEMENTATION = "src/ProtocolAdapter.sol:ProtocolAdapter";
+    string internal constant _V2_0_0_IMPLEMENTATION = "src/ProtocolAdapter.sol:ProtocolAdapter";
 
     address internal constant _OWNER = address(uint160(1));
     bytes32 internal constant _DENIED_LOGIC_REF = keccak256("DENIED_LOGIC_REF");
@@ -43,20 +43,20 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
             "the source implementation artifact should come from this source"
         );
         assertEq(
-            _artifactSourcePath(_DEPLOYED_IMPLEMENTATION_ARTIFACT),
+            _artifactSourcePath(_V2_0_0_IMPLEMENTATION_ARTIFACT),
             "dependencies/anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol",
-            "the deployed implementation artifact should come from the package"
+            "the 2.0.0 implementation artifact should come from the package"
         );
 
         (_router,, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
-        DeployedProtocolAdapter deployedImplementation = new DeployedProtocolAdapter({
+        ProtocolAdapter_v2_0_0 deployedImplementation = new ProtocolAdapter_v2_0_0({
             riscZeroVerifierRouter: address(_router), riscZeroVerifierSelector: _mockVerifier.SELECTOR()
         });
         _pa = ProtocolAdapter(
             address(
                 new ERC1967Proxy(
-                    address(deployedImplementation), abi.encodeCall(DeployedProtocolAdapter.initialize, (_OWNER))
+                    address(deployedImplementation), abi.encodeCall(ProtocolAdapter_v2_0_0.initialize, (_OWNER))
                 )
             )
         );
@@ -83,7 +83,7 @@ contract ProtocolAdapterDeployedUpgradeTest is Test {
 
         Options memory opts;
         opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
-        opts.referenceContract = _DEPLOYED_IMPLEMENTATION;
+        opts.referenceContract = _V2_0_0_IMPLEMENTATION;
         Upgrades.upgradeProxy({
             proxy: address(_pa), contractName: _SOURCE_IMPLEMENTATION, data: "", opts: opts, tryCaller: _OWNER
         });
