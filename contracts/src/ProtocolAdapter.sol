@@ -42,7 +42,7 @@ contract ProtocolAdapter is
     using DeltaProof for Delta;
 
     /// @inheritdoc IVersion
-    string public constant override VERSION = "2.0.0";
+    string public constant override VERSION = "2.0.1";
 
     /// @inheritdoc IProtocolAdapter
     address public constant override ALLOWED_CALLER_1 = 0x05E4CDa72C7C00B1cf8afb2b0e7df01AF50AaD5c;
