@@ -4,6 +4,7 @@ pragma solidity ^0.8.30;
 import {ERC1967Utils} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Utils.sol";
 import {UUPSUpgradeable} from "@openzeppelin-contracts-5.7.0/proxy/utils/UUPSUpgradeable.sol";
 import {OwnableUpgradeable} from "@openzeppelin-contracts-upgradeable-5.7.0/access/OwnableUpgradeable.sol";
+import {IImplementation} from "anoma-forwarder-bases-3.1.1/src/interfaces/IImplementation.sol";
 import {IVersion} from "anoma-forwarder-bases-3.1.1/src/interfaces/IVersion.sol";
 import {ProtocolAdapter as ProtocolAdapter_v2_0_0} from "anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
@@ -173,12 +174,12 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
                         chainId: chainId,
                         from: address(0),
                         target: proxy,
-                        data: abi.encodeCall(IVersion.VERSION, ()),
+                        data: abi.encodeCall(IImplementation.getImplementation, ()),
                         stateOverride: upgraded
                     }),
-                    (string)
+                    (address)
                 ),
-                implementation.VERSION(),
+                address(implementation),
                 string.concat(context, ": the override should put the implementation of this source behind the proxy")
             );
 
