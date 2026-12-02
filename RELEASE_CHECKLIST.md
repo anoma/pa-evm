@@ -288,6 +288,8 @@ For each chain in the `production` section of the record:
 
 - [ ] Create new [GH releases](https://github.com/anoma/pa-evm/releases) for both packages, and publish both as in step 5.
 
+- [ ] On a branch off `next`, bump the `anoma-pa-evm` dependency in [`./contracts/foundry.toml`](./contracts/foundry.toml) and in [`ProtocolAdapter.deployedUpgrade.t.sol`](./contracts/test/ProtocolAdapter.deployedUpgrade.t.sol) to `X.Y.Z`. The test upgrades a proxy from this package to the source and compares the storage layouts, and the upgrade recipes run it first, so the package must be the implementation that the proxies run.
+
 ## Deploying a Version to a Chain new to an Environment
 
 A chain can be new to one environment and not to the other. The implementation is shared by both, so where the other environment already runs this version only the proxy is deployed.
