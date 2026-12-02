@@ -8,8 +8,6 @@ pub mod erc1967_proxy;
 pub mod i_commitment_tree;
 pub mod i_kind_tree_root;
 pub mod i_logic_ref_denylist;
-pub mod i_migrational;
 pub mod i_nullifier_set;
 pub mod i_protocol_adapter;
-pub mod migrational_protocol_adapter;
 pub mod protocol_adapter;

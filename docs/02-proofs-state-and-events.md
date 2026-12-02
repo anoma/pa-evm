@@ -11,7 +11,7 @@ The protocol adapter verifies two proofs for each transaction, after it processe
 
 The protocol adapter does not receive the journal of the aggregation proof. It calculates the journal digest itself: the SHA-256 hash of the ABI encoding of the verifying key of the compliance circuit (`VerifyingKeys._COMPLIANCE`), the kind tree root of the transaction and the actions. So the transaction cannot select another compliance circuit ([ADR-0001](./adr/0001-journal-constants-are-injected-not-passed-in-calldata.md)), and the journal has the ABI encoding ([ADR-0002](./adr/0002-the-aggregation-journal-is-abi-encoded-not-risc0-serde.md)). Only an upgrade of the protocol adapter can change the verifying keys.
 
-`execute` reverts for a transaction without actions (`EmptyTransactionNotAllowed`). So the protocol adapter verifies both proofs for each transaction.
+`execute` reverts with `CallerNotAllowed(caller)` unless the caller is one of the two allowed callers, `ALLOWED_CALLER_1` and `ALLOWED_CALLER_2`. `execute` reverts for a transaction without actions (`EmptyTransactionNotAllowed`). So the protocol adapter verifies both proofs for each transaction.
 
 ## 2. Commitment tree
 

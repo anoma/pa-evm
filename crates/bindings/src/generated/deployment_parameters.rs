@@ -8,6 +8,7 @@ interface DeploymentParameters {
     function PA_MULTISIG() external pure returns (address multisig);
     function PROXY_SALT_PRODUCTION() external pure returns (bytes32 salt);
     function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
+    function allowedCallers(bool isProduction) external pure returns (address allowedCaller1, address allowedCaller2);
 }
 ```
 
@@ -78,6 +79,30 @@ interface DeploymentParameters {
       }
     ],
     "stateMutability": "pure"
+  },
+  {
+    "type": "function",
+    "name": "allowedCallers",
+    "inputs": [
+      {
+        "name": "isProduction",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "allowedCaller1",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "allowedCaller2",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "pure"
   }
 ]
 ```*/
@@ -94,22 +119,22 @@ pub mod DeploymentParameters {
     /// The creation / init bytecode of the contract.
     ///
     /// ```text
-    ///0x60808060405234601557610201908161001a8239f35b5f80fdfe60808060405260033611610011575f80fd5b5f3560e01c908163086d7bfe1461019e57508063375f678414610152578063a529a56e146100fa578063b2234cb5146100ae5763b3ff1a2214610052575f80fd5b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa5760206040517f50726f746f636f6c4164617074657250726f787950726f64756374696f6e00008152f35b5f80fd5b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa57602060405173e9082ac8aa2fb27defdbac604921c196b884da108152f35b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa5760206040517f50726f746f636f6c4164617074657250726f787953746167696e6700000000008152f35b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa5760206040517361462be56782568376f9cb069382efa72764a4078152f35b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa57807f50726f746f636f6c41646170746572496d706c0000000000000000000000000060209252f3fea164736f6c6343000826000a
+    ///0x6080806040523460155761022f908161001a8239f35b5f80fdfe60808060405260033611610011575f80fd5b5f3560e01c908163086d7bfe146101ea57508063375f6784146101bc578063a529a56e14610182578063b2234cb514610154578063b3ff1a221461011a5763e81b76fd1461005d575f80fd5b3461011657602060031936011261011657600435801515810361011657156100d05760407305e4cda72c7c00b1cf8afb2b0e7df01af50aad5c73ffffffffffffffffffffffffffffffffffffffff7339de2f775967573fefa93195cba10f4d3a5e0f505b81845193168352166020820152f35b6040732d3dcac016162d4af5ece914c55dde305eefc26c73ffffffffffffffffffffffffffffffffffffffff73990c1773c28b985c2cf32c0a920192bd8717c8716100c1565b5f80fd5b34610116575f6003193601126101165760206040517f50726f746f636f6c4164617074657250726f787950726f64756374696f6e00008152f35b34610116575f60031936011261011657602060405173e9082ac8aa2fb27defdbac604921c196b884da108152f35b34610116575f6003193601126101165760206040517f50726f746f636f6c4164617074657250726f787953746167696e6700000000008152f35b34610116575f6003193601126101165760206040517361462be56782568376f9cb069382efa72764a4078152f35b34610116575f60031936011261011657807f50726f746f636f6c41646170746572496d706c0000000000000000000000000060209252f3fea164736f6c6343000826000a
     /// ```
     #[rustfmt::skip]
     #[allow(clippy::all)]
     pub static BYTECODE: alloy_sol_types::private::Bytes = alloy_sol_types::private::Bytes::from_static(
-        b"`\x80\x80`@R4`\x15Wa\x02\x01\x90\x81a\0\x1A\x829\xF3[_\x80\xFD\xFE`\x80\x80`@R`\x036\x11a\0\x11W_\x80\xFD[_5`\xE0\x1C\x90\x81c\x08m{\xFE\x14a\x01\x9EWP\x80c7_g\x84\x14a\x01RW\x80c\xA5)\xA5n\x14a\0\xFAW\x80c\xB2#L\xB5\x14a\0\xAEWc\xB3\xFF\x1A\"\x14a\0RW_\x80\xFD[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@Q\x7FProtocolAdapterProxyProduction\0\0\x81R\xF3[_\x80\xFD[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@Qs\xE9\x08*\xC8\xAA/\xB2}\xEF\xDB\xAC`I!\xC1\x96\xB8\x84\xDA\x10\x81R\xF3[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@Q\x7FProtocolAdapterProxyStaging\0\0\0\0\0\x81R\xF3[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@QsaF+\xE5g\x82V\x83v\xF9\xCB\x06\x93\x82\xEF\xA7'd\xA4\x07\x81R\xF3[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW\x80\x7FProtocolAdapterImpl\0\0\0\0\0\0\0\0\0\0\0\0\0` \x92R\xF3\xFE\xA1dsolcC\0\x08&\0\n",
+        b"`\x80\x80`@R4`\x15Wa\x02/\x90\x81a\0\x1A\x829\xF3[_\x80\xFD\xFE`\x80\x80`@R`\x036\x11a\0\x11W_\x80\xFD[_5`\xE0\x1C\x90\x81c\x08m{\xFE\x14a\x01\xEAWP\x80c7_g\x84\x14a\x01\xBCW\x80c\xA5)\xA5n\x14a\x01\x82W\x80c\xB2#L\xB5\x14a\x01TW\x80c\xB3\xFF\x1A\"\x14a\x01\x1AWc\xE8\x1Bv\xFD\x14a\0]W_\x80\xFD[4a\x01\x16W` `\x03\x196\x01\x12a\x01\x16W`\x045\x80\x15\x15\x81\x03a\x01\x16W\x15a\0\xD0W`@s\x05\xE4\xCD\xA7,|\0\xB1\xCF\x8A\xFB+\x0E}\xF0\x1A\xF5\n\xAD\\s\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFFs9\xDE/wYgW?\xEF\xA91\x95\xCB\xA1\x0FM:^\x0FP[\x81\x84Q\x93\x16\x83R\x16` \x82\x01R\xF3[`@s-=\xCA\xC0\x16\x16-J\xF5\xEC\xE9\x14\xC5]\xDE0^\xEF\xC2ls\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFFs\x99\x0C\x17s\xC2\x8B\x98\\,\xF3,\n\x92\x01\x92\xBD\x87\x17\xC8qa\0\xC1V[_\x80\xFD[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@Q\x7FProtocolAdapterProxyProduction\0\0\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@Qs\xE9\x08*\xC8\xAA/\xB2}\xEF\xDB\xAC`I!\xC1\x96\xB8\x84\xDA\x10\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@Q\x7FProtocolAdapterProxyStaging\0\0\0\0\0\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@QsaF+\xE5g\x82V\x83v\xF9\xCB\x06\x93\x82\xEF\xA7'd\xA4\x07\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W\x80\x7FProtocolAdapterImpl\0\0\0\0\0\0\0\0\0\0\0\0\0` \x92R\xF3\xFE\xA1dsolcC\0\x08&\0\n",
     );
     /// The runtime bytecode of the contract, as deployed on the network.
     ///
     /// ```text
-    ///0x60808060405260033611610011575f80fd5b5f3560e01c908163086d7bfe1461019e57508063375f678414610152578063a529a56e146100fa578063b2234cb5146100ae5763b3ff1a2214610052575f80fd5b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa5760206040517f50726f746f636f6c4164617074657250726f787950726f64756374696f6e00008152f35b5f80fd5b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa57602060405173e9082ac8aa2fb27defdbac604921c196b884da108152f35b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa5760206040517f50726f746f636f6c4164617074657250726f787953746167696e6700000000008152f35b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa5760206040517361462be56782568376f9cb069382efa72764a4078152f35b346100aa575f7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffc3601126100aa57807f50726f746f636f6c41646170746572496d706c0000000000000000000000000060209252f3fea164736f6c6343000826000a
+    ///0x60808060405260033611610011575f80fd5b5f3560e01c908163086d7bfe146101ea57508063375f6784146101bc578063a529a56e14610182578063b2234cb514610154578063b3ff1a221461011a5763e81b76fd1461005d575f80fd5b3461011657602060031936011261011657600435801515810361011657156100d05760407305e4cda72c7c00b1cf8afb2b0e7df01af50aad5c73ffffffffffffffffffffffffffffffffffffffff7339de2f775967573fefa93195cba10f4d3a5e0f505b81845193168352166020820152f35b6040732d3dcac016162d4af5ece914c55dde305eefc26c73ffffffffffffffffffffffffffffffffffffffff73990c1773c28b985c2cf32c0a920192bd8717c8716100c1565b5f80fd5b34610116575f6003193601126101165760206040517f50726f746f636f6c4164617074657250726f787950726f64756374696f6e00008152f35b34610116575f60031936011261011657602060405173e9082ac8aa2fb27defdbac604921c196b884da108152f35b34610116575f6003193601126101165760206040517f50726f746f636f6c4164617074657250726f787953746167696e6700000000008152f35b34610116575f6003193601126101165760206040517361462be56782568376f9cb069382efa72764a4078152f35b34610116575f60031936011261011657807f50726f746f636f6c41646170746572496d706c0000000000000000000000000060209252f3fea164736f6c6343000826000a
     /// ```
     #[rustfmt::skip]
     #[allow(clippy::all)]
     pub static DEPLOYED_BYTECODE: alloy_sol_types::private::Bytes = alloy_sol_types::private::Bytes::from_static(
-        b"`\x80\x80`@R`\x036\x11a\0\x11W_\x80\xFD[_5`\xE0\x1C\x90\x81c\x08m{\xFE\x14a\x01\x9EWP\x80c7_g\x84\x14a\x01RW\x80c\xA5)\xA5n\x14a\0\xFAW\x80c\xB2#L\xB5\x14a\0\xAEWc\xB3\xFF\x1A\"\x14a\0RW_\x80\xFD[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@Q\x7FProtocolAdapterProxyProduction\0\0\x81R\xF3[_\x80\xFD[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@Qs\xE9\x08*\xC8\xAA/\xB2}\xEF\xDB\xAC`I!\xC1\x96\xB8\x84\xDA\x10\x81R\xF3[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@Q\x7FProtocolAdapterProxyStaging\0\0\0\0\0\x81R\xF3[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW` `@QsaF+\xE5g\x82V\x83v\xF9\xCB\x06\x93\x82\xEF\xA7'd\xA4\x07\x81R\xF3[4a\0\xAAW_\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFC6\x01\x12a\0\xAAW\x80\x7FProtocolAdapterImpl\0\0\0\0\0\0\0\0\0\0\0\0\0` \x92R\xF3\xFE\xA1dsolcC\0\x08&\0\n",
+        b"`\x80\x80`@R`\x036\x11a\0\x11W_\x80\xFD[_5`\xE0\x1C\x90\x81c\x08m{\xFE\x14a\x01\xEAWP\x80c7_g\x84\x14a\x01\xBCW\x80c\xA5)\xA5n\x14a\x01\x82W\x80c\xB2#L\xB5\x14a\x01TW\x80c\xB3\xFF\x1A\"\x14a\x01\x1AWc\xE8\x1Bv\xFD\x14a\0]W_\x80\xFD[4a\x01\x16W` `\x03\x196\x01\x12a\x01\x16W`\x045\x80\x15\x15\x81\x03a\x01\x16W\x15a\0\xD0W`@s\x05\xE4\xCD\xA7,|\0\xB1\xCF\x8A\xFB+\x0E}\xF0\x1A\xF5\n\xAD\\s\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFFs9\xDE/wYgW?\xEF\xA91\x95\xCB\xA1\x0FM:^\x0FP[\x81\x84Q\x93\x16\x83R\x16` \x82\x01R\xF3[`@s-=\xCA\xC0\x16\x16-J\xF5\xEC\xE9\x14\xC5]\xDE0^\xEF\xC2ls\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFFs\x99\x0C\x17s\xC2\x8B\x98\\,\xF3,\n\x92\x01\x92\xBD\x87\x17\xC8qa\0\xC1V[_\x80\xFD[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@Q\x7FProtocolAdapterProxyProduction\0\0\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@Qs\xE9\x08*\xC8\xAA/\xB2}\xEF\xDB\xAC`I!\xC1\x96\xB8\x84\xDA\x10\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@Q\x7FProtocolAdapterProxyStaging\0\0\0\0\0\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W` `@QsaF+\xE5g\x82V\x83v\xF9\xCB\x06\x93\x82\xEF\xA7'd\xA4\x07\x81R\xF3[4a\x01\x16W_`\x03\x196\x01\x12a\x01\x16W\x80\x7FProtocolAdapterImpl\0\0\0\0\0\0\0\0\0\0\0\0\0` \x92R\xF3\xFE\xA1dsolcC\0\x08&\0\n",
     );
     #[derive(serde::Serialize, serde::Deserialize)]
     #[derive(Default, Debug, PartialEq, Eq, Hash)]
@@ -917,6 +942,191 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
             }
         }
     };
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Default, Debug, PartialEq, Eq, Hash)]
+    /**Function with signature `allowedCallers(bool)` and selector `0xe81b76fd`.
+```solidity
+function allowedCallers(bool isProduction) external pure returns (address allowedCaller1, address allowedCaller2);
+```*/
+    #[allow(non_camel_case_types, non_snake_case, clippy::pub_underscore_fields)]
+    #[derive(Clone)]
+    pub struct allowedCallersCall {
+        #[allow(missing_docs)]
+        pub isProduction: bool,
+    }
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Default, Debug, PartialEq, Eq, Hash)]
+    ///Container type for the return parameters of the [`allowedCallers(bool)`](allowedCallersCall) function.
+    #[allow(non_camel_case_types, non_snake_case, clippy::pub_underscore_fields)]
+    #[derive(Clone)]
+    pub struct allowedCallersReturn {
+        #[allow(missing_docs)]
+        pub allowedCaller1: alloy::sol_types::private::Address,
+        #[allow(missing_docs)]
+        pub allowedCaller2: alloy::sol_types::private::Address,
+    }
+    #[allow(
+        non_camel_case_types,
+        non_snake_case,
+        clippy::pub_underscore_fields,
+        clippy::style
+    )]
+    const _: () = {
+        use alloy::sol_types as alloy_sol_types;
+        {
+            #[doc(hidden)]
+            #[allow(dead_code)]
+            type UnderlyingSolTuple<'a> = (alloy::sol_types::sol_data::Bool,);
+            #[doc(hidden)]
+            type UnderlyingRustTuple<'a> = (bool,);
+            #[cfg(test)]
+            #[allow(dead_code, unreachable_patterns)]
+            fn _type_assertion(
+                _t: alloy_sol_types::private::AssertTypeEq<UnderlyingRustTuple>,
+            ) {
+                match _t {
+                    alloy_sol_types::private::AssertTypeEq::<
+                        <UnderlyingSolTuple as alloy_sol_types::SolType>::RustType,
+                    >(_) => {}
+                }
+            }
+            #[automatically_derived]
+            #[doc(hidden)]
+            impl ::core::convert::From<allowedCallersCall> for UnderlyingRustTuple<'_> {
+                fn from(value: allowedCallersCall) -> Self {
+                    (value.isProduction,)
+                }
+            }
+            #[automatically_derived]
+            #[doc(hidden)]
+            impl ::core::convert::From<UnderlyingRustTuple<'_>> for allowedCallersCall {
+                fn from(tuple: UnderlyingRustTuple<'_>) -> Self {
+                    Self { isProduction: tuple.0 }
+                }
+            }
+        }
+        {
+            #[doc(hidden)]
+            #[allow(dead_code)]
+            type UnderlyingSolTuple<'a> = (
+                alloy::sol_types::sol_data::Address,
+                alloy::sol_types::sol_data::Address,
+            );
+            #[doc(hidden)]
+            type UnderlyingRustTuple<'a> = (
+                alloy::sol_types::private::Address,
+                alloy::sol_types::private::Address,
+            );
+            #[cfg(test)]
+            #[allow(dead_code, unreachable_patterns)]
+            fn _type_assertion(
+                _t: alloy_sol_types::private::AssertTypeEq<UnderlyingRustTuple>,
+            ) {
+                match _t {
+                    alloy_sol_types::private::AssertTypeEq::<
+                        <UnderlyingSolTuple as alloy_sol_types::SolType>::RustType,
+                    >(_) => {}
+                }
+            }
+            #[automatically_derived]
+            #[doc(hidden)]
+            impl ::core::convert::From<allowedCallersReturn>
+            for UnderlyingRustTuple<'_> {
+                fn from(value: allowedCallersReturn) -> Self {
+                    (value.allowedCaller1, value.allowedCaller2)
+                }
+            }
+            #[automatically_derived]
+            #[doc(hidden)]
+            impl ::core::convert::From<UnderlyingRustTuple<'_>>
+            for allowedCallersReturn {
+                fn from(tuple: UnderlyingRustTuple<'_>) -> Self {
+                    Self {
+                        allowedCaller1: tuple.0,
+                        allowedCaller2: tuple.1,
+                    }
+                }
+            }
+        }
+        impl allowedCallersReturn {
+            fn _tokenize(
+                &self,
+            ) -> <allowedCallersCall as alloy_sol_types::SolCall>::ReturnToken<'_> {
+                (
+                    <alloy::sol_types::sol_data::Address as alloy_sol_types::SolType>::tokenize(
+                        &self.allowedCaller1,
+                    ),
+                    <alloy::sol_types::sol_data::Address as alloy_sol_types::SolType>::tokenize(
+                        &self.allowedCaller2,
+                    ),
+                )
+            }
+        }
+        #[automatically_derived]
+        impl alloy_sol_types::SolCall for allowedCallersCall {
+            type Parameters<'a> = (alloy::sol_types::sol_data::Bool,);
+            type Token<'a> = <Self::Parameters<
+                'a,
+            > as alloy_sol_types::SolType>::Token<'a>;
+            type Return = allowedCallersReturn;
+            type ReturnTuple<'a> = (
+                alloy::sol_types::sol_data::Address,
+                alloy::sol_types::sol_data::Address,
+            );
+            type ReturnToken<'a> = <Self::ReturnTuple<
+                'a,
+            > as alloy_sol_types::SolType>::Token<'a>;
+            const SIGNATURE: &'static str = "allowedCallers(bool)";
+            const SELECTOR: [u8; 4] = [232u8, 27u8, 118u8, 253u8];
+            #[inline]
+            fn new<'a>(
+                tuple: <Self::Parameters<'a> as alloy_sol_types::SolType>::RustType,
+            ) -> Self {
+                tuple.into()
+            }
+            #[inline]
+            fn tokenize(&self) -> Self::Token<'_> {
+                (
+                    <alloy::sol_types::sol_data::Bool as alloy_sol_types::SolType>::tokenize(
+                        &self.isProduction,
+                    ),
+                )
+            }
+            #[inline]
+            fn tokenize_returns(ret: &Self::Return) -> Self::ReturnToken<'_> {
+                allowedCallersReturn::_tokenize(ret)
+            }
+            #[inline]
+            fn abi_decode_returns(data: &[u8]) -> alloy_sol_types::Result<Self::Return> {
+                <Self::ReturnTuple<
+                    '_,
+                > as alloy_sol_types::SolType>::abi_decode_sequence(data)
+                    .map(Into::into)
+            }
+            #[inline]
+            fn abi_decode_returns_with_config(
+                data: &[u8],
+                config: alloy_sol_types::abi::AbiDecoderConfig,
+            ) -> alloy_sol_types::Result<Self::Return> {
+                <Self::ReturnTuple<
+                    '_,
+                > as alloy_sol_types::SolType>::abi_decode_sequence_with_config(
+                        data,
+                        config,
+                    )
+                    .map(Into::into)
+            }
+            #[inline]
+            fn abi_decode_returns_validate(
+                data: &[u8],
+            ) -> alloy_sol_types::Result<Self::Return> {
+                Self::abi_decode_returns_with_config(
+                    data,
+                    alloy_sol_types::abi::AbiDecoderConfig::new().validate(true),
+                )
+            }
+        }
+    };
     ///Container for all the [`DeploymentParameters`](self) function calls.
     #[derive(Clone)]
     #[derive(serde::Serialize, serde::Deserialize)]
@@ -932,6 +1142,8 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
         PROXY_SALT_PRODUCTION(PROXY_SALT_PRODUCTIONCall),
         #[allow(missing_docs)]
         PROXY_SALT_STAGING(PROXY_SALT_STAGINGCall),
+        #[allow(missing_docs)]
+        allowedCallers(allowedCallersCall),
     }
     impl DeploymentParametersCalls {
         /// All the selectors of this enum.
@@ -946,6 +1158,7 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
             [165u8, 41u8, 165u8, 110u8],
             [178u8, 35u8, 76u8, 181u8],
             [179u8, 255u8, 26u8, 34u8],
+            [232u8, 27u8, 118u8, 253u8],
         ];
         /// The names of the variants in the same order as `SELECTORS`.
         pub const VARIANT_NAMES: &'static [&'static str] = &[
@@ -954,6 +1167,7 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
             ::core::stringify!(PROXY_SALT_STAGING),
             ::core::stringify!(PA_MULTISIG),
             ::core::stringify!(PROXY_SALT_PRODUCTION),
+            ::core::stringify!(allowedCallers),
         ];
         /// The signatures in the same order as `SELECTORS`.
         pub const SIGNATURES: &'static [&'static str] = &[
@@ -962,6 +1176,7 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
             <PROXY_SALT_STAGINGCall as alloy_sol_types::SolCall>::SIGNATURE,
             <PA_MULTISIGCall as alloy_sol_types::SolCall>::SIGNATURE,
             <PROXY_SALT_PRODUCTIONCall as alloy_sol_types::SolCall>::SIGNATURE,
+            <allowedCallersCall as alloy_sol_types::SolCall>::SIGNATURE,
         ];
         /// Returns the signature for the given selector, if known.
         #[inline]
@@ -988,7 +1203,7 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
     impl alloy_sol_types::SolInterface for DeploymentParametersCalls {
         const NAME: &'static str = "DeploymentParametersCalls";
         const MIN_DATA_LENGTH: usize = 0usize;
-        const COUNT: usize = 5usize;
+        const COUNT: usize = 6usize;
         #[inline]
         fn selector(&self) -> [u8; 4] {
             match self {
@@ -1006,6 +1221,9 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
                 }
                 Self::PROXY_SALT_STAGING(_) => {
                     <PROXY_SALT_STAGINGCall as alloy_sol_types::SolCall>::SELECTOR
+                }
+                Self::allowedCallers(_) => {
+                    <allowedCallersCall as alloy_sol_types::SolCall>::SELECTOR
                 }
             }
         }
@@ -1105,6 +1323,19 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
                     }
                     PROXY_SALT_PRODUCTION
                 },
+                {
+                    fn allowedCallers(
+                        data: &[u8],
+                        config: alloy_sol_types::abi::AbiDecoderConfig,
+                    ) -> alloy_sol_types::Result<DeploymentParametersCalls> {
+                        <allowedCallersCall as alloy_sol_types::SolCall>::abi_decode_raw_with_config(
+                                data,
+                                config,
+                            )
+                            .map(DeploymentParametersCalls::allowedCallers)
+                    }
+                    allowedCallers
+                },
             ];
             let Ok(idx) = Self::SELECTORS.binary_search(&selector) else {
                 return Err(
@@ -1156,6 +1387,11 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
                         inner,
                     )
                 }
+                Self::allowedCallers(inner) => {
+                    <allowedCallersCall as alloy_sol_types::SolCall>::abi_encoded_size(
+                        inner,
+                    )
+                }
             }
         }
         #[inline]
@@ -1187,6 +1423,12 @@ function PROXY_SALT_STAGING() external pure returns (bytes32 salt);
                 }
                 Self::PROXY_SALT_STAGING(inner) => {
                     <PROXY_SALT_STAGINGCall as alloy_sol_types::SolCall>::abi_encode_raw(
+                        inner,
+                        out,
+                    )
+                }
+                Self::allowedCallers(inner) => {
+                    <allowedCallersCall as alloy_sol_types::SolCall>::abi_encode_raw(
                         inner,
                         out,
                     )
@@ -1380,6 +1622,13 @@ the bytecode concatenated with the constructor's ABI-encoded arguments.*/
             &self,
         ) -> alloy_contract::SolCallBuilder<&P, PROXY_SALT_STAGINGCall, N> {
             self.call_builder(&PROXY_SALT_STAGINGCall)
+        }
+        ///Creates a new call builder for the [`allowedCallers`] function.
+        pub fn allowedCallers(
+            &self,
+            isProduction: bool,
+        ) -> alloy_contract::SolCallBuilder<&P, allowedCallersCall, N> {
+            self.call_builder(&allowedCallersCall { isProduction })
         }
     }
     /// Event filters.

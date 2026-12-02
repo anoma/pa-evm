@@ -7,8 +7,8 @@ import {RecordedDeploymentsScript} from "../RecordedDeploymentsScript.s.sol";
 
 /// @title StagingScript
 /// @author Anoma Foundation, 2026
-/// @notice The base of the scripts that the staging proxy owner executes directly on a recorded proxy it owns: the
-/// staging proxy, or a production proxy before its migration completes. `IS_PRODUCTION` selects the record.
+/// @notice The base of the scripts that the staging proxy owner executes directly on a recorded proxy that it owns.
+/// `IS_PRODUCTION` selects the record. The scripts revert for a proxy that another account owns.
 /// @custom:security-contact security@anoma.foundation
 abstract contract StagingScript is RecordedDeploymentsScript {
     /// @notice Thrown if the proxy is not a staging deployment, i.e. not owned by the staging proxy owner.

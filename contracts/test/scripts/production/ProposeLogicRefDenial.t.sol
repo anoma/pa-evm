@@ -17,7 +17,6 @@ contract ProposeLogicRefDenialTest is RiscZeroRouterFixture, SafeFixture {
     bytes32 internal constant _DEPRECATED_LOGIC_REF = keccak256("deprecated logic ref");
 
     address internal _owner;
-    address internal _safe;
     address internal _productionProxy;
     address internal _stagingProxy;
 
@@ -30,10 +29,10 @@ contract ProposeLogicRefDenialTest is RiscZeroRouterFixture, SafeFixture {
         DeployProtocolAdapterProxyMock deployScript = new DeployProtocolAdapterProxyMock();
 
         _owner = makeAddr("safe owner");
-        _safe = _deploySafeAt(_owner, deployScript.PROXY_OWNER_PRODUCTION());
+        _deploySafeAt({target: deployScript.PROXY_OWNER_PRODUCTION(), owner: _owner});
 
-        (_productionProxy,,,) = deployScript.run({isProduction: true, isMigrational: false});
-        (_stagingProxy,,,) = deployScript.run({isProduction: false, isMigrational: false});
+        (_productionProxy,,,) = deployScript.run({isProduction: true});
+        (_stagingProxy,,,) = deployScript.run({isProduction: false});
     }
 
     function test_run_denies_the_logic_refs() public {

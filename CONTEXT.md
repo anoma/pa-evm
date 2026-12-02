@@ -71,6 +71,9 @@ The nullifiers of all consumed resources. The PA reverts a transaction with a nu
 **Logic ref denylist**:
 Two lists of logic refs, one for consumed and one for created resources: a transaction reverts if it consumes a resource whose logic ref is on the first list or creates a resource whose logic ref is on the second. The owner _deprecates_ a logic ref once a newer circuit version replaces it: it goes on the list for created resources, and transactions still consume its resources. The owner _denies_ a logic ref when its circuit turns out to be broken: it goes on both lists. No function removes an entry. Say "denied" (not "refused" or "blocked").
 
+**Allowed caller**:
+One of the two accounts that can call `execute`. The PA reverts a transaction of each other caller. The constructor sets the accounts as immutables, so only an upgrade changes them. Each environment has its own two accounts.
+
 **Forwarder**:
 A contract of an application that the PA calls, for example the ERC20 forwarder or the generic call forwarder. Each lives in its own repository.
 
@@ -122,24 +125,18 @@ The immutable ERC20 forwarder of the legacy protocol adapter.
 An ERC20 resource whose label ref names the legacy ERC20 forwarder.
 
 **Migrational implementation**:
-`MigrationalProtocolAdapter`, the implementation that the proxy of a chain that ran a legacy protocol adapter starts on. It is a protocol adapter that begins paused, accepts the state of the legacy protocol adapter, and lifts the pause only in the upgrade away from it. Its proxy is owned by the deployment wallet in both environments; a production one moves to the Safe after the upgrade to the plain implementation.
+`MigrationalProtocolAdapter`, the implementation that the proxy of a chain that ran a legacy protocol adapter starts on. It is a protocol adapter that begins paused, accepts the state of the legacy protocol adapter, and lifts the pause only in the upgrade away from it.
 _Avoid_: transition implementation, migration contract
 
 **Plain implementation**:
-`ProtocolAdapter`, the implementation every chain ends on. Its address is deterministic per chain.
+`ProtocolAdapter`, the implementation every chain ends on. Its address is deterministic per chain and environment.
 
 **Copy-in**:
 Writing the state of the legacy protocol adapter into the proxy: `migrateCommitmentTree` once, then `migrateNullifierSet` per batch. Allowed only while the proxy is paused, and removed by the upgrade to the plain implementation.
 _Avoid_: seeding (the function names say it; the act has its own word), import
 
-**Migration run**:
-One execution of `MigrateProtocolAdapterState.run` for one chain: the copy-in. The proxy stays paused. Every step skips once it is done, so a run that stops early is repeated until it reaches the end.
-
-**Completion run**:
-One execution of `FinalizeProtocolAdapterStateMigration.run` for one chain, after the migration run: the upgrade, which checks the copied state against the legacy protocol adapter and lifts the pause, and, in production, the transfer to the production proxy owner. The ERC20 forwarder balances move after it, and the proxy gets the kind tree root of the chain only after that move. Every step skips once it is done, so a run that stops early is repeated until it reaches the end.
-
 **Left siblings**:
-The hashes that a commitment tree stores instead of its leaves: on each level where the leaf count has a one bit, the sibling on that level in the Merkle path of the next leaf; the other levels hold stale values. The legacy protocol adapter stores them as `_sides` and exposes no getter for them, so the script reads them from its storage, and the migrational implementation checks that they reproduce its root.
+The hashes that a commitment tree stores instead of its leaves: on each level where the leaf count has a one bit, the sibling on that level in the Merkle path of the next leaf; the other levels hold stale values. The legacy protocol adapter stores them as `_sides` and exposes no getter for them, so the caller of `migrateCommitmentTree` reads them from its storage, and the migrational implementation checks that they reproduce its root.
 
 **State migration**:
 The one-time copy of the commitment tree and the nullifier set of a chain's legacy protocol adapter into the protocol adapter. The migrational implementation makes the copy. It changes no resource. In the same period, the asset migration of the forwarder repository moves the tokens of the legacy ERC20 forwarder.

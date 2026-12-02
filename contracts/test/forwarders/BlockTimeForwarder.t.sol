@@ -2,36 +2,14 @@
 pragma solidity ^0.8.30;
 
 import {Time} from "@openzeppelin-contracts-5.7.0/utils/types/Time.sol";
-import {DeployRiscZeroContracts} from "anoma-risc0-deployments-2.0.1/script/DeployRiscZeroContracts.s.sol";
 import {Test} from "forge-std-1.17.0/src/Test.sol";
-import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
-import {Upgrades} from "openzeppelin-foundry-upgrades-0.4.4/src/Upgrades.sol";
-import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
 
 import {BlockTimeForwarder} from "../../src/examples/BlockTimeForwarder.sol";
-import {ProtocolAdapter} from "../../src/ProtocolAdapter.sol";
 
 contract BlockTimeForwarderTest is Test {
-    address internal constant _OWNER = address(uint160(1));
-
-    ProtocolAdapter internal _pa;
     BlockTimeForwarder internal _fwd;
 
     function setUp() public virtual {
-        // Deploy RISC Zero contracts
-        (RiscZeroVerifierRouter router,, RiscZeroGroth16Verifier verifier) =
-            new DeployRiscZeroContracts().run({admin: msg.sender, guardian: msg.sender});
-
-        // Deploy the protocol adapter
-        Options memory opts;
-        opts.constructorData = abi.encode(router, verifier.SELECTOR());
-
-        _pa = ProtocolAdapter(
-            Upgrades.deployUUPSProxy("ProtocolAdapter.sol", abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)), opts)
-        );
-
-        // Setup the block time forwarder
         _fwd = new BlockTimeForwarder();
     }
 
