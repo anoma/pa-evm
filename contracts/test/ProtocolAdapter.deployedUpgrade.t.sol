@@ -17,15 +17,22 @@ import {TxGen} from "./libs/TxGen.sol";
 
 /// @notice Upgrades a proxy from the deployed implementation, taken from the published `anoma-pa-evm` package, to the
 /// implementation of this source.
-/// @dev Both sources are named `ProtocolAdapter.sol`, so forge writes the package's artifact under `out/src/` and
-/// resolves a bare `ProtocolAdapter.sol` to neither. The names below are artifact paths, checked in `setUp`.
+/// @dev Both sources are named `ProtocolAdapter.sol`. So forge writes the artifact of this source to
+/// `out/ProtocolAdapter.sol/` and the artifact of the package to `out/src/ProtocolAdapter.sol/`. For a bare
+/// `ProtocolAdapter.sol`, `vm.getCode` finds both artifacts and reverts. `setUp` checks the source of both artifacts.
 contract ProtocolAdapterDeployedUpgradeTest is Test {
     using TxGen for Vm;
 
+    /// @notice The artifact of this source.
     string internal constant _SOURCE_IMPLEMENTATION = "out/ProtocolAdapter.sol/ProtocolAdapter.json";
+
+    /// @notice The artifact of the package. Only `setUp` reads this path. The plugin keeps only the last folder of an
+    /// artifact path, and `ProtocolAdapter.sol` selects the artifact of this source.
     string internal constant _V2_0_0_IMPLEMENTATION_ARTIFACT = "out/src/ProtocolAdapter.sol/ProtocolAdapter.json";
 
-    /// @notice The plugin reads the file name of this format as a path below `out/`, so it names the package's artifact.
+    /// @notice The name of the package's artifact for the plugin, which reads `<file>:<contract>` as
+    /// `out/<file>/<contract>.json`. The source path `dependencies/anoma-pa-evm-2.0.0/src/ProtocolAdapter.sol` names no
+    /// artifact: the plugin then searches by contract name, finds two artifacts and reverts.
     string internal constant _V2_0_0_IMPLEMENTATION = "src/ProtocolAdapter.sol:ProtocolAdapter";
 
     address internal constant _OWNER = address(uint160(1));
