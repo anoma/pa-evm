@@ -1,3 +1,4 @@
+use alloy::primitives::Address;
 use alloy::providers::DynProvider;
 use alloy::providers::Provider;
 use alloy::rpc::types::TransactionTrait;
@@ -9,14 +10,18 @@ use anyhow::Context;
 pub(super) const ERROR_STRING_SELECTOR: [u8; 4] = [0x08, 0xc3, 0x79, 0xa0];
 pub(super) const PANIC_SELECTOR: [u8; 4] = [0x4e, 0x48, 0x7b, 0x71];
 
+/// Executes `tx` as `caller`. The node behind the provider of `pa` must sign
+/// for `caller`.
 pub(in crate::envs) async fn execute_on_pa(
     pa: &PaContract::ProtocolAdapterInstance<DynProvider>,
+    caller: Address,
     tx: IProtocolAdapter::Transaction,
 ) -> anyhow::Result<alloy::rpc::types::TransactionReceipt> {
-    preflight_check(pa, tx.clone()).await?;
+    preflight_check(pa, caller, tx.clone()).await?;
 
     let receipt = pa
         .execute(tx)
+        .from(caller)
         .send()
         .await
         .context("failed to submit protocol adapter execution transaction")?
@@ -44,9 +49,10 @@ pub(in crate::envs) async fn execute_on_pa(
 
 async fn preflight_check(
     pa: &PaContract::ProtocolAdapterInstance<DynProvider>,
+    caller: Address,
     tx: IProtocolAdapter::Transaction,
 ) -> anyhow::Result<()> {
-    match pa.execute(tx).call().await {
+    match pa.execute(tx).from(caller).call().await {
         Ok(_) => Ok(()),
         Err(err) => anyhow::bail!(
             "protocol adapter preflight failed: {}",

@@ -77,7 +77,8 @@ async fn expect_source_implementations(environment: Environment) {
         return;
     }
 
-    let implementation_salt = parameters().await.implementation_salt;
+    let parameters = parameters().await;
+    let [allowed_caller_1, allowed_caller_2] = parameters.allowed_callers(environment);
 
     for (chain, adapter) in adapters(environment).await {
         let context = context(environment, chain as u64);
@@ -96,10 +97,12 @@ async fn expect_source_implementations(environment: Environment) {
         let constructor_args = ProtocolAdapter::constructorCall {
             riscZeroVerifierRouter: router,
             riscZeroVerifierSelector: selector,
+            allowedCaller1: allowed_caller_1,
+            allowedCaller2: allowed_caller_2,
         }
         .abi_encode();
         let source_implementation = create2_address(
-            implementation_salt,
+            parameters.implementation_salt,
             &ProtocolAdapter::BYTECODE,
             &constructor_args,
         );

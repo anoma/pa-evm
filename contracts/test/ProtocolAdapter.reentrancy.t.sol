@@ -30,6 +30,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
     RiscZeroVerifierRouter internal _router;
     RiscZeroMockVerifier internal _mockVerifier;
     ProtocolAdapter internal _mockPa;
+    address internal _caller;
     SafeSmartAccount internal _safe;
     uint256 internal _signerKey;
     address internal _fwd;
@@ -42,7 +43,9 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
         _safe = SafeSmartAccount(payable(_deploySafe(signer)));
 
         Options memory opts;
-        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
+        opts.constructorData = abi.encode(
+            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
+        );
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -51,6 +54,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
                 opts
             )
         );
+        _caller = _mockPa.ALLOWED_CALLER_1();
 
         _fwd = address(new ForwarderExample({protocolAdapter: address(_mockPa), logicRef: _CARRIER_LOGIC_REF}));
     }
@@ -95,7 +99,14 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
     function test_execute_reverts_if_a_forwarder_call_executes_a_safe_transaction_that_upgrades_the_protocol_adapter()
         public
     {
-        address newImplementation = address(new ProtocolAdapter(address(_router), _mockVerifier.SELECTOR()));
+        address newImplementation = address(
+            new ProtocolAdapter(
+                address(_router),
+                _mockVerifier.SELECTOR(),
+                makeAddr("first allowed caller"),
+                makeAddr("second allowed caller")
+            )
+        );
 
         _expectExecuteToRevertOnSafeTransaction(
             _execTransactionCall(abi.encodeCall(UUPSUpgradeable.upgradeToAndCall, (newImplementation, bytes(""))))
@@ -147,6 +158,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
             vm.transaction({mockVerifier: _mockVerifier, actionResources: TxGen.oneAction(resources)});
 
         vm.expectRevert(ReentrancyGuardTransient.ReentrancyGuardReentrantCall.selector, address(_mockPa));
+        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 

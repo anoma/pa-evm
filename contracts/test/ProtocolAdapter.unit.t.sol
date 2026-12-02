@@ -40,6 +40,7 @@ contract ProtocolAdapterTest is Test {
     RiscZeroMockVerifier internal _mockVerifier;
 
     ProtocolAdapter internal _pa;
+    address internal _caller;
     bytes4 internal _verifierSelector;
 
     IProtocolAdapter.Transaction internal _emptyTx;
@@ -54,7 +55,8 @@ contract ProtocolAdapterTest is Test {
         _verifierSelector = _verifier.SELECTOR();
 
         Options memory opts;
-        opts.constructorData = abi.encode(_router, _verifierSelector);
+        opts.constructorData =
+            abi.encode(_router, _verifierSelector, makeAddr("first allowed caller"), makeAddr("second allowed caller"));
 
         _pa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -63,6 +65,7 @@ contract ProtocolAdapterTest is Test {
                 opts
             )
         );
+        _caller = _pa.ALLOWED_CALLER_1();
     }
 
     function test_pause_stops_execution() public {
@@ -71,6 +74,7 @@ contract ProtocolAdapterTest is Test {
 
         assertTrue(_pa.paused(), "the protocol adapter should be paused");
         vm.expectRevert(Pausable.EnforcedPause.selector, address(_pa));
+        vm.prank(_caller);
         _pa.execute(_emptyTx);
     }
 
@@ -91,6 +95,7 @@ contract ProtocolAdapterTest is Test {
         assertFalse(_pa.paused(), "the protocol adapter should be unpaused");
         // The empty transaction is rejected on its own account, not by the pause.
         vm.expectRevert(ProtocolAdapter.EmptyTransactionNotAllowed.selector, address(_pa));
+        vm.prank(_caller);
         _pa.execute(_emptyTx);
     }
 
@@ -149,6 +154,7 @@ contract ProtocolAdapterTest is Test {
             ),
             address(_pa)
         );
+        vm.prank(_caller);
         _pa.execute(txnWithMockProof);
     }
 
@@ -158,11 +164,13 @@ contract ProtocolAdapterTest is Test {
         txn.aggregationProof = hex"ffffff";
 
         vm.expectRevert(ProtocolAdapter.RiscZeroProofTooShort.selector, address(_pa));
+        vm.prank(_caller);
         _pa.execute(txn);
     }
 
     function test_execute_reverts_on_the_empty_transaction() public {
         vm.expectRevert(ProtocolAdapter.EmptyTransactionNotAllowed.selector, address(_pa));
+        vm.prank(_caller);
         _pa.execute(_emptyTx);
     }
 

@@ -104,18 +104,19 @@ contracts-gen-gas-report:
 
 # Simulate the implementation deployment (dry-run)
 contracts-simulate-impl chain *args:
+    @echo "IS_PRODUCTION: $IS_PRODUCTION"
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/DeployProtocolAdapterImplementation.s.sol:DeployProtocolAdapterImplementation \
-        --sig "run()" \
+        --sig "run(bool)" $IS_PRODUCTION \
         --rpc-url {{chain}} {{ args }}
 
-# Deploy the implementation shared by the staging and production environments
+# Deploy the implementation of the environment that IS_PRODUCTION selects
 contracts-deploy-impl deployer chain *args:
     @echo "Cleaning contracts to ensure reproducible build..."
     @just contracts-clean
     cd contracts && forge script script/DeployProtocolAdapterImplementation.s.sol:DeployProtocolAdapterImplementation \
-        --sig "run()" \
+        --sig "run(bool)" $IS_PRODUCTION \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
 # Simulate the implementation and proxy deployment (dry-run)

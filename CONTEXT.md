@@ -71,6 +71,9 @@ The nullifiers of all consumed resources. The PA reverts a transaction with a nu
 **Logic ref denylist**:
 Two lists of logic refs, one for consumed and one for created resources: a transaction reverts if it consumes a resource whose logic ref is on the first list or creates a resource whose logic ref is on the second. The owner _deprecates_ a logic ref once a newer circuit version replaces it: it goes on the list for created resources, and transactions still consume its resources. The owner _denies_ a logic ref when its circuit turns out to be broken: it goes on both lists. No function removes an entry. Say "denied" (not "refused" or "blocked").
 
+**Allowed caller**:
+One of the two accounts that can call `execute`. The PA reverts a transaction of each other caller. The constructor sets the accounts as immutables, so only an upgrade changes them. Each environment has its own two accounts.
+
 **Forwarder**:
 A contract of an application that the PA calls, for example the ERC20 forwarder or the generic call forwarder. Each lives in its own repository.
 
@@ -126,7 +129,7 @@ An ERC20 resource whose label ref names the legacy ERC20 forwarder.
 _Avoid_: transition implementation, migration contract
 
 **Plain implementation**:
-`ProtocolAdapter`, the implementation every chain ends on. Its address is deterministic per chain.
+`ProtocolAdapter`, the implementation every chain ends on. Its address is deterministic per chain and environment.
 
 **Copy-in**:
 Writing the state of the legacy protocol adapter into the proxy: `migrateCommitmentTree` once, then `migrateNullifierSet` per batch. Allowed only while the proxy is paused, and removed by the upgrade to the plain implementation.
