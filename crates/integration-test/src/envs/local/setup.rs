@@ -67,13 +67,11 @@ impl Environment {
             builder.finalize()
         };
 
-        let protocol_adapter = ProtocolAdapter::new(pa, &anvil).await?;
-
         Ok(Self {
             anvil,
             state,
             prover: anoma_pa_testkit::prover::LocalProver,
-            protocol_adapter,
+            protocol_adapter: ProtocolAdapter::new(pa).await?,
         })
     }
 }

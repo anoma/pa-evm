@@ -71,9 +71,6 @@ The nullifiers of all consumed resources. The PA reverts a transaction with a nu
 **Logic ref denylist**:
 Two lists of logic refs, one for consumed and one for created resources: a transaction reverts if it consumes a resource whose logic ref is on the first list or creates a resource whose logic ref is on the second. The owner _deprecates_ a logic ref once a newer circuit version replaces it: it goes on the list for created resources, and transactions still consume its resources. The owner _denies_ a logic ref when its circuit turns out to be broken: it goes on both lists. No function removes an entry. Say "denied" (not "refused" or "blocked").
 
-**Allowed caller**:
-One of the two accounts that can call `execute`. The PA reverts a transaction of each other caller. The accounts are constants of the implementation, so only an upgrade changes them.
-
 **Forwarder**:
 A contract of an application that the PA calls, for example the ERC20 forwarder or the generic call forwarder. Each lives in its own repository.
 
