@@ -45,7 +45,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
     RiscZeroMockVerifier internal _mockVerifier;
     RiscZeroVerifierEmergencyStop internal _emergencyStop;
     ProtocolAdapter internal _mockPa;
-    address internal _caller;
     address internal _fwd;
     address internal _fwdTarget;
     address[] internal _fwdList;
@@ -58,9 +57,7 @@ contract ProtocolAdapterMockVerifierTest is Test {
         (_router, _emergencyStop, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -69,7 +66,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
                 opts
             )
         );
-        _caller = _mockPa.ALLOWED_CALLER_1();
 
         _fwd = address(new ForwarderExample({protocolAdapter: address(_mockPa), logicRef: _CARRIER_LOGIC_REF}));
         _fwdTarget = address(new ForwarderTargetExample());
@@ -87,7 +83,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
 
         vm.expectEmit(address(_mockPa));
         emit IProtocolAdapter.TransactionExecuted({transactionId: TxGen.transactionId(txn)});
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -105,7 +100,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
                 createdLogicRefs: txn.actions[i].actionCreatedLogicRefs()
             });
         }
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -119,7 +113,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         emit IProtocolAdapter.ForwarderCallExecuted({
             untrustedForwarder: address(_fwd), input: _input, output: EXPECTED_OUTPUT
         });
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -134,7 +127,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
             untrustedForwarder: address(_fwd), input: _input, output: EXPECTED_OUTPUT
         });
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -161,7 +153,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
             untrustedForwarder: address(fwd2), input: _input, output: EXPECTED_OUTPUT
         });
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -173,7 +164,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         for (uint256 i = 0; i < forwarders.length; ++i) {
             _expectForwarderCall(forwarders[i]);
         }
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -191,7 +181,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
             commitments: _pair(built[0].tag, built[2].tag),
             createdLogicRefs: _pair(_CARRIER_LOGIC_REF, _CARRIER_LOGIC_REF)
         });
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -201,7 +190,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         (IProtocolAdapter.Transaction memory txn,) = _carrierTransaction(consumed);
         IProtocolAdapter.ResourceInstance[] memory built = txn.actions[0].resources;
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         CommitmentTreeMock expectedTree = CommitmentTreeMock(
@@ -224,7 +212,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         txn.actions[0].resources[0].consumed = false;
 
         vm.expectRevert(VerificationFailed.selector, address(_mockVerifier));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -249,7 +236,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         emit IProtocolAdapter.ApplicationPayload({tag: tag, index: 1, blob: persistent});
 
         vm.recordLogs();
-        vm.prank(_caller);
         _mockPa.execute(txn);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
@@ -267,28 +253,22 @@ contract ProtocolAdapterMockVerifierTest is Test {
             vm.transaction(_mockVerifier, TxGen.oneAction(new TxGen.ActionResource[](0)));
 
         vm.expectPartialRevert(DeltaProof.PointNotOnCurve.selector);
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
     function testFuzz_execute_1_txn_with_n_actions_and_m_resources(uint256 seed) public {
         (TxGen.ActionResource[][] memory actionResources,) = _randomActionResources({nonce: 0, seed: seed});
         IProtocolAdapter.Transaction memory txn = vm.transaction(_mockVerifier, actionResources);
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
     function testFuzz_execute_2_txns_with_n_actions_and_m_resources(uint256 firstSeed, uint256 secondSeed) public {
         (TxGen.ActionResource[][] memory actionResources, bytes32 updatedNonce) =
             _randomActionResources({nonce: 0, seed: firstSeed});
-        IProtocolAdapter.Transaction memory txn = vm.transaction(_mockVerifier, actionResources);
-        vm.prank(_caller);
-        _mockPa.execute(txn);
+        _mockPa.execute(vm.transaction(_mockVerifier, actionResources));
 
         (actionResources,) = _randomActionResources({nonce: updatedNonce, seed: secondSeed});
-        txn = vm.transaction(_mockVerifier, actionResources);
-        vm.prank(_caller);
-        _mockPa.execute(txn);
+        _mockPa.execute(vm.transaction(_mockVerifier, actionResources));
     }
 
     function test_execute_executes_consume_only_transactions_without_storing_a_root() public {
@@ -296,7 +276,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
 
         (IProtocolAdapter.Transaction memory txn, bytes32 updatedNonce) =
             vm.transaction({mockVerifier: _mockVerifier, nonce: 0, actionCount: 1, consumedCount: 2, createdCount: 0});
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         assertEq(_mockPa.latestCommitmentTreeRoot(), rootBefore, "the latest root should be unchanged");
@@ -309,7 +288,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         (txn,) = vm.transaction({
             mockVerifier: _mockVerifier, nonce: updatedNonce, actionCount: 1, consumedCount: 2, createdCount: 0
         });
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         assertEq(_mockPa.latestCommitmentTreeRoot(), rootBefore, "the latest root should still be unchanged");
@@ -320,7 +298,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
             vm.transaction({mockVerifier: _mockVerifier, nonce: 0, actionCount: 1, consumedCount: 1, createdCount: 0});
 
         vm.recordLogs();
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -339,7 +316,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         IProtocolAdapter.Transaction memory txn = vm.transaction(_mockVerifier, actionResources);
         vm.assume(TxGen.collectCommitments(txn).length != 0);
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         assertTrue(
@@ -357,7 +333,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         });
 
         vm.expectRevert(ProtocolAdapter.EmptyTransactionNotAllowed.selector, address(_mockPa));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -365,13 +340,11 @@ contract ProtocolAdapterMockVerifierTest is Test {
         (IProtocolAdapter.Transaction memory tx1,) =
             vm.transaction({mockVerifier: _mockVerifier, nonce: 0, actionCount: 1, consumedCount: 1, createdCount: 1});
         bytes32 preExistingNf = TxGen.actionNullifiers(tx1.actions[0])[0];
-        vm.prank(_caller);
         _mockPa.execute(tx1);
 
         vm.expectRevert(
             abi.encodeWithSelector(NullifierSet.PreExistingNullifier.selector, preExistingNf), address(_mockPa)
         );
-        vm.prank(_caller);
         _mockPa.execute(tx1);
     }
 
@@ -384,7 +357,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         txn.actions[actionIndex].resources[resourceIndex].commitmentTreeRoot = fakeRoot;
 
         vm.expectRevert(abi.encodeWithSelector(CommitmentTree.NonExistingRoot.selector, fakeRoot));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -397,7 +369,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         txn.actions[actionIndex].actionTreeRoot = SHA256.hash(txn.actions[actionIndex].actionTreeRoot, nonce);
 
         vm.expectPartialRevert(DeltaProof.DeltaMismatch.selector);
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -411,7 +382,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         txn.actions[actionIndex].resources[resourceIndex].logicRef = SHA256.hash(originalLogicRef, nonce);
 
         vm.expectRevert(VerificationFailed.selector, address(_mockVerifier));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -430,7 +400,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(ProtocolAdapter.ForwarderCallOutputMismatch.selector, fakeOutput, EXPECTED_OUTPUT)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -446,7 +415,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
 
         IProtocolAdapter.Transaction memory txn = vm.transaction(_mockVerifier, TxGen.oneAction(resources));
         vm.expectPartialRevert(DeltaProof.DeltaMismatch.selector);
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -456,7 +424,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         vm.assume(TxGen.collectCommitments(txn).length != 0);
         bytes32 oldRoot = _mockPa.latestCommitmentTreeRoot();
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         assertTrue(oldRoot != _mockPa.latestCommitmentTreeRoot(), "commitment tree root should change after execution");
@@ -467,7 +434,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         IProtocolAdapter.Transaction memory txn = vm.transaction(_mockVerifier, actionResources);
         vm.assume(TxGen.collectCommitments(txn).length != 0);
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         CommitmentTreeMock newCmTree = CommitmentTreeMock(
@@ -493,7 +459,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         (TxGen.ActionResource[][] memory actionResources,) = _randomActionResources({nonce: 0, seed: seed});
         IProtocolAdapter.Transaction memory txn = vm.transaction(_mockVerifier, actionResources);
 
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         bytes32[] memory nlfs = TxGen.collectNullifiers(txn);
@@ -508,7 +473,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
             vm.transaction({mockVerifier: _mockVerifier, nonce: 0, actionCount: 1, consumedCount: 1, createdCount: 1});
 
         vm.expectCall({callee: address(_router), data: bytes(""), count: 1});
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -520,7 +484,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         _emergencyStop.estop();
 
         vm.expectRevert(Pausable.EnforcedPause.selector, address(_emergencyStop));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -533,7 +496,6 @@ contract ProtocolAdapterMockVerifierTest is Test {
         txn.aggregationProof = proof;
 
         vm.expectRevert(VerificationFailed.selector, address(_mockVerifier));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 

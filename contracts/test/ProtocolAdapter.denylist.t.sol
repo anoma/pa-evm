@@ -30,15 +30,12 @@ contract ProtocolAdapterDenylistTest is Test {
     RiscZeroVerifierRouter internal _router;
     RiscZeroMockVerifier internal _mockVerifier;
     ProtocolAdapter internal _mockPa;
-    address internal _caller;
 
     function setUp() public {
         (_router,, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -47,7 +44,6 @@ contract ProtocolAdapterDenylistTest is Test {
                 opts
             )
         );
-        _caller = _mockPa.ALLOWED_CALLER_1();
     }
 
     function testFuzz_denyLogicRefs_reverts_for_non_owners(address caller) public {
@@ -96,7 +92,6 @@ contract ProtocolAdapterDenylistTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(LogicRefDenylist.ResourceWithDeniedLogicRef.selector, _DEPRECATED_LOGIC_REF, false)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -109,7 +104,6 @@ contract ProtocolAdapterDenylistTest is Test {
 
         vm.expectEmit(address(_mockPa));
         emit IProtocolAdapter.TransactionExecuted({transactionId: TxGen.transactionId(txn)});
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -128,7 +122,6 @@ contract ProtocolAdapterDenylistTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(LogicRefDenylist.ResourceWithDeniedLogicRef.selector, _DEPRECATED_LOGIC_REF, false)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         assertEq(_mockPa.latestCommitmentTreeRoot(), root);
@@ -152,12 +145,10 @@ contract ProtocolAdapterDenylistTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(LogicRefDenylist.ResourceWithDeniedLogicRef.selector, _DEPRECATED_LOGIC_REF, false)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
 
         txn.actions[0].resources[_CREATED].logicRef = txn.actions[0].resources[_CONSUMED].logicRef;
         vm.expectRevert(VerificationFailed.selector, address(_mockVerifier));
-        vm.prank(_caller);
         _mockPa.execute(txn);
         txn.actions[0].resources[_CREATED].logicRef = _DEPRECATED_LOGIC_REF;
 
@@ -179,7 +170,6 @@ contract ProtocolAdapterDenylistTest is Test {
         });
 
         vm.expectRevert(VerificationFailed.selector, address(_mockVerifier));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -194,7 +184,6 @@ contract ProtocolAdapterDenylistTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(LogicRefDenylist.ResourceWithDeniedLogicRef.selector, _DENIED_LOGIC_REF, true)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -209,7 +198,6 @@ contract ProtocolAdapterDenylistTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(LogicRefDenylist.ResourceWithDeniedLogicRef.selector, _DENIED_LOGIC_REF, false)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -220,7 +208,6 @@ contract ProtocolAdapterDenylistTest is Test {
 
         vm.expectEmit(address(_mockPa));
         emit IProtocolAdapter.TransactionExecuted({transactionId: TxGen.transactionId(txn)});
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -239,7 +226,6 @@ contract ProtocolAdapterDenylistTest is Test {
     /// @dev Checks that the transaction settles before a denylist changes, so that a later revert is the denylist's.
     function _expectSettlement(IProtocolAdapter.Transaction memory txn) internal {
         uint256 snapshot = vm.snapshotState();
-        vm.prank(_caller);
         _mockPa.execute(txn);
         vm.revertToState(snapshot);
     }

@@ -30,15 +30,12 @@ contract ProtocolAdapterUpgradeTest is Test {
     RiscZeroVerifierEmergencyStop internal _emergencyStop;
     RiscZeroMockVerifier internal _verifier;
     ProtocolAdapter internal _pa;
-    address internal _caller;
 
     function setUp() public {
         (_router, _emergencyStop, _verifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _verifier.SELECTOR());
 
         _pa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -47,14 +44,12 @@ contract ProtocolAdapterUpgradeTest is Test {
                 opts
             )
         );
-        _caller = _pa.ALLOWED_CALLER_1();
     }
 
     function test_upgrade_allows_replacing_the_risc_zero_verifier_selector_after_an_emergency_stop() public {
         // Execute a transaction proven against the old verifier.
         (IProtocolAdapter.Transaction memory oldTxn, bytes32 nonce) =
             vm.transaction({mockVerifier: _verifier, nonce: 0, actionCount: 1, consumedCount: 1, createdCount: 1});
-        vm.prank(_caller);
         _pa.execute(oldTxn);
 
         bytes32 latestRootBeforeUpgrade = _pa.latestCommitmentTreeRoot();
@@ -72,7 +67,6 @@ contract ProtocolAdapterUpgradeTest is Test {
         (IProtocolAdapter.Transaction memory secondOldTxn,) =
             vm.transaction({mockVerifier: _verifier, nonce: nonce, actionCount: 1, consumedCount: 1, createdCount: 1});
         vm.expectRevert(Pausable.EnforcedPause.selector, address(_emergencyStop));
-        vm.prank(_caller);
         _pa.execute(secondOldTxn);
 
         // Deploy a new verifier and register it on the router under a new selector.
@@ -86,14 +80,7 @@ contract ProtocolAdapterUpgradeTest is Test {
         // Upgrade the proxy to an implementation bound to the new selector. `UnsafeUpgrades` is used because the
         // upgrade-safety validator rejects same-contract storage layout references and the implementation source
         // is unchanged (it is already validated during the proxy deployment in `setUp`).
-        address newImplementation = address(
-            new ProtocolAdapter(
-                address(_router),
-                _NEW_VERIFIER_SELECTOR,
-                makeAddr("first allowed caller"),
-                makeAddr("second allowed caller")
-            )
-        );
+        address newImplementation = address(new ProtocolAdapter(address(_router), _NEW_VERIFIER_SELECTOR));
 
         UnsafeUpgrades.upgradeProxy(address(_pa), newImplementation, "", _OWNER);
 
@@ -109,7 +96,6 @@ contract ProtocolAdapterUpgradeTest is Test {
         (IProtocolAdapter.Transaction memory newTxn,) = vm.transaction({
             mockVerifier: newVerifier, nonce: bytes32(uint256(1000)), actionCount: 1, consumedCount: 1, createdCount: 1
         });
-        vm.prank(_caller);
         _pa.execute(newTxn);
 
         // Proofs generated for the old verifier selector are rejected. The transaction with unconsumed
@@ -120,7 +106,6 @@ contract ProtocolAdapterUpgradeTest is Test {
             ),
             address(_pa)
         );
-        vm.prank(_caller);
         _pa.execute(secondOldTxn);
     }
 
@@ -130,7 +115,6 @@ contract ProtocolAdapterUpgradeTest is Test {
         // Execute a transaction while the protocol adapter is operational.
         (IProtocolAdapter.Transaction memory txnBeforePause, bytes32 nonce) =
             vm.transaction({mockVerifier: _verifier, nonce: 0, actionCount: 1, consumedCount: 1, createdCount: 1});
-        vm.prank(_caller);
         _pa.execute(txnBeforePause);
 
         bytes32 latestRootBeforePause = _pa.latestCommitmentTreeRoot();
@@ -148,15 +132,12 @@ contract ProtocolAdapterUpgradeTest is Test {
             vm.transaction({mockVerifier: _verifier, nonce: nonce, actionCount: 1, consumedCount: 1, createdCount: 1});
 
         vm.expectRevert(Pausable.EnforcedPause.selector, address(_pa));
-        vm.prank(_caller);
         _pa.execute(txnAfterPause);
 
         // Upgrade to a new implementation and lift the pause in the same transaction, by passing the reinitializer
         // as the upgrade call data.
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _verifier.SELECTOR());
 
         Upgrades.upgradeProxy({
             proxy: address(_pa),
@@ -174,19 +155,13 @@ contract ProtocolAdapterUpgradeTest is Test {
         assertEq(_pa.commitmentCount(), commitmentCountBeforePause, "the commitment count should survive the upgrade");
 
         // The transaction that was rejected while paused now settles.
-        vm.prank(_caller);
         _pa.execute(txnAfterPause);
 
         assertEq(_pa.commitmentCount(), commitmentCountBeforePause + 1, "the replayed transaction should settle");
     }
 
     function test_upgrade_reverts_if_the_caller_is_not_the_owner() public {
-        ProtocolAdapter newImplementation = new ProtocolAdapter(
-            address(_router),
-            _NEW_VERIFIER_SELECTOR,
-            makeAddr("first allowed caller"),
-            makeAddr("second allowed caller")
-        );
+        ProtocolAdapter newImplementation = new ProtocolAdapter(address(_router), _NEW_VERIFIER_SELECTOR);
 
         vm.prank(_UNAUTHORIZED_CALLER);
         vm.expectRevert(

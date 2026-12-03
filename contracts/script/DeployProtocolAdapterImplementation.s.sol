@@ -17,7 +17,7 @@ import {Parameters} from "./libs/Parameters.sol";
 /// (see https://dev.risczero.com/api/3.0/blockchain-integration/contracts/verifier).
 /// @custom:security-contact security@anoma.foundation
 contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
-    /// @notice The CREATE2 salt for the implementation deployments of both environments.
+    /// @notice The CREATE2 salt for the implementation deployment, shared by the staging and production environments.
     bytes32 public constant IMPLEMENTATION_SALT = Parameters.IMPLEMENTATION_SALT;
 
     /// @notice The initialization data to pass to `upgradeToAndCall` when upgrading a proxy to this implementation —
@@ -33,14 +33,11 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
     /// @notice Thrown if the RISC Zero verifier for the selector of an implementation is paused.
     error RiscZeroVerifierPaused(address implementation);
 
-    /// @notice Validates the protocol adapter implementation of an environment for upgrade safety and deploys it on
-    /// supported networks.
-    /// @param isProduction Whether to deploy the production or the staging implementation, selecting the allowed
-    /// callers.
+    /// @notice Validates the protocol adapter implementation for upgrade safety and deploys it on supported networks.
     /// @return implementation The protocol adapter implementation contract.
-    function run(bool isProduction) public returns (address implementation) {
+    function run() public returns (address implementation) {
         bytes memory constructorData;
-        (implementation, constructorData) = predict(isProduction);
+        (implementation, constructorData) = predict();
         require(implementation.code.length == 0, ImplementationAlreadyDeployed({implementation: implementation}));
 
         Options memory opts;
@@ -48,61 +45,44 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
 
         Upgrades.validateImplementation("ProtocolAdapter.sol", opts);
 
-        (address allowedCaller1, address allowedCaller2) = Parameters.allowedCallers(isProduction);
-
         vm.startBroadcast();
         implementation = address(
             new ProtocolAdapter{salt: IMPLEMENTATION_SALT}({
                 riscZeroVerifierRouter: address(getRouterData().router),
-                riscZeroVerifierSelector: RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR,
-                allowedCaller1: allowedCaller1,
-                allowedCaller2: allowedCaller2
+                riscZeroVerifierSelector: RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR
             })
         );
         vm.stopBroadcast();
     }
 
     /// @notice Predicts the deterministic address the implementation of this source version deploys to.
-    /// @param isProduction Whether to predict the production or the staging implementation.
     /// @return implementation The predicted implementation contract address.
     /// @return constructorData The constructor arguments the predicted address commits to.
-    function predict(bool isProduction) public view returns (address implementation, bytes memory constructorData) {
-        (implementation, constructorData) = predict({chainId: block.chainid, isProduction: isProduction});
+    function predict() public view returns (address implementation, bytes memory constructorData) {
+        (implementation, constructorData) = predict(block.chainid);
     }
 
     /// @notice Predicts the deterministic address the implementation of this source version deploys to on a supported
-    /// network, which needs no fork of it — the router is the only per-chain constructor argument, and the allowed
-    /// callers are the only per-environment ones.
+    /// network, which needs no fork of it — the router is the only per-chain constructor argument.
     /// @param chainId The chain ID of the supported network.
-    /// @param isProduction Whether to predict the production or the staging implementation.
     /// @return implementation The predicted implementation contract address.
     /// @return constructorData The constructor arguments the predicted address commits to.
-    function predict(uint256 chainId, bool isProduction)
-        public
-        view
-        returns (address implementation, bytes memory constructorData)
-    {
+    function predict(uint256 chainId) public view returns (address implementation, bytes memory constructorData) {
         Data memory data = _riscZeroVerifierRouters[_supportedNetworks[chainId]];
         require(address(data.router) != address(0), UnsupportedNetwork({chainId: chainId}));
 
-        (address allowedCaller1, address allowedCaller2) = Parameters.allowedCallers(isProduction);
-
         bytes32 salt = IMPLEMENTATION_SALT;
-        constructorData = abi.encode(
-            address(data.router), RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR, allowedCaller1, allowedCaller2
-        );
+        constructorData = abi.encode(address(data.router), RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR);
         // The creation code of one fixed type precedes its ABI-encoded arguments, so the split is unambiguous.
         bytes memory initCode = abi.encodePacked(type(ProtocolAdapter).creationCode, constructorData);
 
         implementation = vm.computeCreate2Address({salt: salt, initCodeHash: keccak256(initCode)});
     }
 
-    /// @notice Returns the implementation of this source version for an environment, and reverts unless it is
-    /// deployed.
-    /// @param isProduction Whether to return the production or the staging implementation.
+    /// @notice Returns the implementation of this source version, and reverts unless it is deployed.
     /// @return implementation The deployed implementation contract.
-    function deployed(bool isProduction) public view returns (address implementation) {
-        (implementation,) = predict(isProduction);
+    function deployed() public view returns (address implementation) {
+        (implementation,) = predict();
         require(implementation.code.length != 0, ImplementationNotDeployed({implementation: implementation}));
     }
 

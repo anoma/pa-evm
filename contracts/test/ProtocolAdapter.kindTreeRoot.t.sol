@@ -24,15 +24,12 @@ contract ProtocolAdapterKindTreeRootTest is Test {
     RiscZeroVerifierRouter internal _router;
     RiscZeroMockVerifier internal _mockVerifier;
     ProtocolAdapter internal _mockPa;
-    address internal _caller;
 
     function setUp() public {
         (_router,, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -41,7 +38,6 @@ contract ProtocolAdapterKindTreeRootTest is Test {
                 opts
             )
         );
-        _caller = _mockPa.ALLOWED_CALLER_1();
     }
 
     function testFuzz_setKindTreeRoot_reverts_for_non_owners(address caller) public {
@@ -59,7 +55,6 @@ contract ProtocolAdapterKindTreeRootTest is Test {
 
         vm.expectEmit(address(_mockPa));
         emit IProtocolAdapter.TransactionExecuted({transactionId: TxGen.transactionId(txn)});
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -71,7 +66,6 @@ contract ProtocolAdapterKindTreeRootTest is Test {
 
         vm.expectEmit(address(_mockPa));
         emit IProtocolAdapter.TransactionExecuted({transactionId: TxGen.transactionId(txn)});
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 
@@ -85,7 +79,6 @@ contract ProtocolAdapterKindTreeRootTest is Test {
         vm.expectRevert(
             abi.encodeWithSelector(KindTreeRoot.UnacceptedKindTreeRoot.selector, _REPLACED_ROOT), address(_mockPa)
         );
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 

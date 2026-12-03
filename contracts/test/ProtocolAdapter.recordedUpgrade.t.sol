@@ -10,7 +10,6 @@ import {ProtocolAdapter as ProtocolAdapter_v2_0_1} from "anoma-pa-evm-2.0.1/src/
 import {Test} from "forge-std-1.17.0/src/Test.sol";
 
 import {DeploymentsJson} from "../script/libs/DeploymentsJson.sol";
-import {Parameters} from "../script/libs/Parameters.sol";
 import {RecordedDeployments} from "../script/libs/RecordedDeployments.sol";
 import {ICommitmentTree} from "../src/interfaces/ICommitmentTree.sol";
 import {IKindTreeRoot} from "../src/interfaces/IKindTreeRoot.sol";
@@ -86,10 +85,7 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
             allowedCaller2: allowedCaller2
         }).VERSION();
         string memory sourceVersion = new ProtocolAdapter({
-            riscZeroVerifierRouter: riscZeroVerifierRouter,
-            riscZeroVerifierSelector: riscZeroVerifierSelector,
-            allowedCaller1: allowedCaller1,
-            allowedCaller2: allowedCaller2
+            riscZeroVerifierRouter: riscZeroVerifierRouter, riscZeroVerifierSelector: riscZeroVerifierSelector
         }).VERSION();
         RecordedDeployments.Deployment[] memory deployments = RecordedDeployments.deployments({isProduction: true});
 
@@ -129,7 +125,6 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
     function _expectUpgradesKeepTheState(bool isProduction) internal {
         RecordedDeployments.Deployment[] memory deployments = RecordedDeployments.deployments(isProduction);
         assertGt(deployments.length, 0, "the environment should record a deployment");
-        (address allowedCaller1, address allowedCaller2) = Parameters.allowedCallers(isProduction);
 
         for (uint256 i = 0; i < deployments.length; ++i) {
             uint256 chainId = deployments[i].chainId;
@@ -158,9 +153,7 @@ contract ProtocolAdapterRecordedUpgradeTest is Test {
                         stateOverride: ""
                     }),
                     (bytes4)
-                ),
-                allowedCaller1: allowedCaller1,
-                allowedCaller2: allowedCaller2
+                )
             });
             string memory implementationCode = _member({
                 key: vm.toString(address(implementation)),

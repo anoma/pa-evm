@@ -57,7 +57,7 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
                 DeploymentAlreadyRecorded(DeploymentsJson.environment(isProduction), block.chainid)
             );
 
-            (implementation,) = implementationDeployScript.predict(isProduction);
+            (implementation,) = implementationDeployScript.predict();
 
             (proxy, initializerData, creationCode) =
                 _predict({salt: salt, implementation: implementation, isProduction: isProduction});
@@ -66,7 +66,7 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
 
         // Deployment
         if (implementation.code.length == 0) {
-            implementationDeployScript.run(isProduction);
+            implementationDeployScript.run();
         }
 
         vm.startBroadcast();
@@ -81,7 +81,7 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
     function predict(bool isProduction) public returns (address proxy, address implementation) {
         bytes32 salt = isProduction ? PROXY_SALT_PRODUCTION : PROXY_SALT_STAGING;
 
-        (implementation,) = new DeployProtocolAdapterImplementation().predict(isProduction);
+        (implementation,) = new DeployProtocolAdapterImplementation().predict();
 
         (proxy,,) = _predict({salt: salt, implementation: implementation, isProduction: isProduction});
     }

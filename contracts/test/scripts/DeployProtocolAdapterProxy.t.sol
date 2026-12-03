@@ -25,7 +25,7 @@ contract DeployProtocolAdapterProxyTest is RiscZeroRouterFixture {
         _expectDeployment({isProduction: true});
     }
 
-    function test_run_deploys_distinct_proxies_and_implementations_per_environment() public {
+    function test_run_deploys_distinct_proxies_sharing_the_implementation() public {
         _deployRiscZeroRouter();
 
         DeployProtocolAdapterProxyMock script = new DeployProtocolAdapterProxyMock();
@@ -33,9 +33,7 @@ contract DeployProtocolAdapterProxyTest is RiscZeroRouterFixture {
         (address productionProxy, address productionImplementation,,) = script.run({isProduction: true});
 
         assertNotEq(stagingProxy, productionProxy, "staging and production proxy addresses are equal");
-        assertNotEq(
-            stagingImplementation, productionImplementation, "staging and production implementation addresses are equal"
-        );
+        assertEq(stagingImplementation, productionImplementation, "staging and production implementations differ");
     }
 
     function test_run_reverts_if_the_chain_has_a_recorded_staging_deployment() public {

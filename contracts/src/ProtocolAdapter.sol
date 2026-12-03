@@ -52,26 +52,11 @@ contract ProtocolAdapter is
     /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
     bytes4 public immutable override RISC_ZERO_VERIFIER_SELECTOR;
 
-    /// @inheritdoc IProtocolAdapter
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable override ALLOWED_CALLER_1;
-
-    /// @inheritdoc IProtocolAdapter
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable override ALLOWED_CALLER_2;
-
     /// @notice Thrown if the constructor gets the zero address as the RISC Zero verifier router.
     error ZeroRiscZeroVerifierRouterNotAllowed();
 
     /// @notice Thrown if the constructor gets zero as the RISC Zero verifier selector.
     error ZeroRiscZeroVerifierSelectorNotAllowed();
-
-    /// @notice Thrown if the constructor gets the zero address as an allowed caller.
-    error ZeroAllowedCallerNotAllowed();
-
-    /// @notice Thrown if the caller of `execute` is not one of the two allowed callers.
-    /// @param caller The caller of `execute`.
-    error CallerNotAllowed(address caller);
 
     /// @notice Thrown if a transaction has no actions.
     error EmptyTransactionNotAllowed();
@@ -92,23 +77,13 @@ contract ProtocolAdapter is
     /// @notice The constructor disabling the initializers on the implementation contract.
     /// @param riscZeroVerifierRouter The RISC Zero verifier router contract address.
     /// @param riscZeroVerifierSelector The RISC Zero verifier selector this protocol adapter is associated with.
-    /// @param allowedCaller1 The first account that can call `execute`.
-    /// @param allowedCaller2 The second account that can call `execute`.
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor(
-        address riscZeroVerifierRouter,
-        bytes4 riscZeroVerifierSelector,
-        address allowedCaller1,
-        address allowedCaller2
-    ) {
+    constructor(address riscZeroVerifierRouter, bytes4 riscZeroVerifierSelector) {
         require(riscZeroVerifierRouter != address(0), ZeroRiscZeroVerifierRouterNotAllowed());
         require(riscZeroVerifierSelector != bytes4(0), ZeroRiscZeroVerifierSelectorNotAllowed());
-        require(allowedCaller1 != address(0) && allowedCaller2 != address(0), ZeroAllowedCallerNotAllowed());
 
         RISC_ZERO_VERIFIER_ROUTER = riscZeroVerifierRouter;
         RISC_ZERO_VERIFIER_SELECTOR = riscZeroVerifierSelector;
-        ALLOWED_CALLER_1 = allowedCaller1;
-        ALLOWED_CALLER_2 = allowedCaller2;
 
         _disableInitializers();
     }
@@ -130,8 +105,6 @@ contract ProtocolAdapter is
     // slither-disable-start reentrancy-no-eth,reentrancy-benign
     /// @inheritdoc IProtocolAdapter
     function execute(Transaction calldata transaction) external override nonReentrant whenNotPaused {
-        require(msg.sender == ALLOWED_CALLER_1 || msg.sender == ALLOWED_CALLER_2, CallerNotAllowed(msg.sender));
-
         uint256 actionCount = transaction.actions.length;
 
         // Reject the empty transaction so that the delta and aggregation proofs are verified unconditionally.
