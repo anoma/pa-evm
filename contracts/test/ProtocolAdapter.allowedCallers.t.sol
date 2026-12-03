@@ -25,16 +25,10 @@ contract ProtocolAdapterAllowedCallersTest is Test {
         (_router,, _mockVerifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
-            Upgrades.deployUUPSProxy(
-                "out/ProtocolAdapter.sol/ProtocolAdapter.json",
-                abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)),
-                opts
-            )
+            Upgrades.deployUUPSProxy("ProtocolAdapter.sol", abi.encodeCall(ProtocolAdapter.initialize, (_OWNER)), opts)
         );
     }
 

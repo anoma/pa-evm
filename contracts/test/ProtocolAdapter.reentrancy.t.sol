@@ -43,9 +43,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
         _safe = SafeSmartAccount(payable(_deploySafe(signer)));
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -99,14 +97,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
     function test_execute_reverts_if_a_forwarder_call_executes_a_safe_transaction_that_upgrades_the_protocol_adapter()
         public
     {
-        address newImplementation = address(
-            new ProtocolAdapter(
-                address(_router),
-                _mockVerifier.SELECTOR(),
-                makeAddr("first allowed caller"),
-                makeAddr("second allowed caller")
-            )
-        );
+        address newImplementation = address(new ProtocolAdapter(address(_router), _mockVerifier.SELECTOR()));
 
         _expectExecuteToRevertOnSafeTransaction(
             _execTransactionCall(abi.encodeCall(UUPSUpgradeable.upgradeToAndCall, (newImplementation, bytes(""))))

@@ -36,9 +36,7 @@ contract ProtocolAdapterUpgradeTest is Test {
         (_router, _emergencyStop, _verifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _verifier.SELECTOR());
 
         _pa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -86,14 +84,7 @@ contract ProtocolAdapterUpgradeTest is Test {
         // Upgrade the proxy to an implementation bound to the new selector. `UnsafeUpgrades` is used because the
         // upgrade-safety validator rejects same-contract storage layout references and the implementation source
         // is unchanged (it is already validated during the proxy deployment in `setUp`).
-        address newImplementation = address(
-            new ProtocolAdapter(
-                address(_router),
-                _NEW_VERIFIER_SELECTOR,
-                makeAddr("first allowed caller"),
-                makeAddr("second allowed caller")
-            )
-        );
+        address newImplementation = address(new ProtocolAdapter(address(_router), _NEW_VERIFIER_SELECTOR));
 
         UnsafeUpgrades.upgradeProxy(address(_pa), newImplementation, "", _OWNER);
 
@@ -154,9 +145,7 @@ contract ProtocolAdapterUpgradeTest is Test {
         // Upgrade to a new implementation and lift the pause in the same transaction, by passing the reinitializer
         // as the upgrade call data.
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _verifier.SELECTOR());
 
         Upgrades.upgradeProxy({
             proxy: address(_pa),
@@ -181,12 +170,7 @@ contract ProtocolAdapterUpgradeTest is Test {
     }
 
     function test_upgrade_reverts_if_the_caller_is_not_the_owner() public {
-        ProtocolAdapter newImplementation = new ProtocolAdapter(
-            address(_router),
-            _NEW_VERIFIER_SELECTOR,
-            makeAddr("first allowed caller"),
-            makeAddr("second allowed caller")
-        );
+        ProtocolAdapter newImplementation = new ProtocolAdapter(address(_router), _NEW_VERIFIER_SELECTOR);
 
         vm.prank(_UNAUTHORIZED_CALLER);
         vm.expectRevert(

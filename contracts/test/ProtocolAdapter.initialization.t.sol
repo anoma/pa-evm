@@ -27,9 +27,7 @@ contract ProtocolAdapterInitializationTest is Test {
         (_router, _emergencyStop, _verifier) = new DeployRiscZeroContractsMock().run();
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _verifier.SELECTOR());
 
         _pa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -42,41 +40,18 @@ contract ProtocolAdapterInitializationTest is Test {
 
     function test_constructor_reverts_on_zero_risc_zero_verifier_router() public {
         bytes4 verifierSelector = _verifier.SELECTOR();
-        address allowedCaller1 = makeAddr("first allowed caller");
-        address allowedCaller2 = makeAddr("second allowed caller");
 
         vm.expectRevert(ProtocolAdapter.ZeroRiscZeroVerifierRouterNotAllowed.selector);
-        new ProtocolAdapter(address(0), verifierSelector, allowedCaller1, allowedCaller2);
+        new ProtocolAdapter(address(0), verifierSelector);
     }
 
     function test_constructor_reverts_on_zero_risc_zero_verifier_selector() public {
-        address allowedCaller1 = makeAddr("first allowed caller");
-        address allowedCaller2 = makeAddr("second allowed caller");
-
         vm.expectRevert(ProtocolAdapter.ZeroRiscZeroVerifierSelectorNotAllowed.selector);
-        new ProtocolAdapter(address(_router), bytes4(0), allowedCaller1, allowedCaller2);
-    }
-
-    function test_constructor_reverts_on_a_zero_first_allowed_caller() public {
-        bytes4 verifierSelector = _verifier.SELECTOR();
-        address allowedCaller2 = makeAddr("second allowed caller");
-
-        vm.expectRevert(ProtocolAdapter.ZeroAllowedCallerNotAllowed.selector);
-        new ProtocolAdapter(address(_router), verifierSelector, address(0), allowedCaller2);
-    }
-
-    function test_constructor_reverts_on_a_zero_second_allowed_caller() public {
-        bytes4 verifierSelector = _verifier.SELECTOR();
-        address allowedCaller1 = makeAddr("first allowed caller");
-
-        vm.expectRevert(ProtocolAdapter.ZeroAllowedCallerNotAllowed.selector);
-        new ProtocolAdapter(address(_router), verifierSelector, allowedCaller1, address(0));
+        new ProtocolAdapter(address(_router), bytes4(0));
     }
 
     function test_initialize_reverts_on_vulnerable_risc_zero_verifier() public {
-        ProtocolAdapter implementation = new ProtocolAdapter(
-            address(_router), _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        ProtocolAdapter implementation = new ProtocolAdapter(address(_router), _verifier.SELECTOR());
 
         vm.prank(_emergencyStop.owner());
         _emergencyStop.estop();
@@ -91,9 +66,7 @@ contract ProtocolAdapterInitializationTest is Test {
     }
 
     function test_initialize_reverts_on_implementation_contract() public {
-        ProtocolAdapter implementation = new ProtocolAdapter(
-            address(_router), _verifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        ProtocolAdapter implementation = new ProtocolAdapter(address(_router), _verifier.SELECTOR());
 
         vm.expectRevert(Initializable.InvalidInitialization.selector, address(implementation));
         implementation.initialize(_OWNER);

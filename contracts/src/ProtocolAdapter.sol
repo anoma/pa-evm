@@ -45,6 +45,12 @@ contract ProtocolAdapter is
     string public constant override VERSION = "2.0.1";
 
     /// @inheritdoc IProtocolAdapter
+    address public constant override ALLOWED_CALLER_1 = 0x05E4CDa72C7C00B1cf8afb2b0e7df01AF50AaD5c;
+
+    /// @inheritdoc IProtocolAdapter
+    address public constant override ALLOWED_CALLER_2 = 0x39De2f775967573fEFA93195CBa10f4d3A5E0f50;
+
+    /// @inheritdoc IProtocolAdapter
     /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
     address public immutable override RISC_ZERO_VERIFIER_ROUTER;
 
@@ -52,22 +58,11 @@ contract ProtocolAdapter is
     /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
     bytes4 public immutable override RISC_ZERO_VERIFIER_SELECTOR;
 
-    /// @inheritdoc IProtocolAdapter
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable override ALLOWED_CALLER_1;
-
-    /// @inheritdoc IProtocolAdapter
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable override ALLOWED_CALLER_2;
-
     /// @notice Thrown if the constructor gets the zero address as the RISC Zero verifier router.
     error ZeroRiscZeroVerifierRouterNotAllowed();
 
     /// @notice Thrown if the constructor gets zero as the RISC Zero verifier selector.
     error ZeroRiscZeroVerifierSelectorNotAllowed();
-
-    /// @notice Thrown if the constructor gets the zero address as an allowed caller.
-    error ZeroAllowedCallerNotAllowed();
 
     /// @notice Thrown if the caller of `execute` is not one of the two allowed callers.
     /// @param caller The caller of `execute`.
@@ -92,23 +87,13 @@ contract ProtocolAdapter is
     /// @notice The constructor disabling the initializers on the implementation contract.
     /// @param riscZeroVerifierRouter The RISC Zero verifier router contract address.
     /// @param riscZeroVerifierSelector The RISC Zero verifier selector this protocol adapter is associated with.
-    /// @param allowedCaller1 The first account that can call `execute`.
-    /// @param allowedCaller2 The second account that can call `execute`.
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor(
-        address riscZeroVerifierRouter,
-        bytes4 riscZeroVerifierSelector,
-        address allowedCaller1,
-        address allowedCaller2
-    ) {
+    constructor(address riscZeroVerifierRouter, bytes4 riscZeroVerifierSelector) {
         require(riscZeroVerifierRouter != address(0), ZeroRiscZeroVerifierRouterNotAllowed());
         require(riscZeroVerifierSelector != bytes4(0), ZeroRiscZeroVerifierSelectorNotAllowed());
-        require(allowedCaller1 != address(0) && allowedCaller2 != address(0), ZeroAllowedCallerNotAllowed());
 
         RISC_ZERO_VERIFIER_ROUTER = riscZeroVerifierRouter;
         RISC_ZERO_VERIFIER_SELECTOR = riscZeroVerifierSelector;
-        ALLOWED_CALLER_1 = allowedCaller1;
-        ALLOWED_CALLER_2 = allowedCaller2;
 
         _disableInitializers();
     }

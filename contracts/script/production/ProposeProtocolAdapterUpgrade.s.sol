@@ -18,7 +18,7 @@ contract ProposeProtocolAdapterUpgrade is ProductionScript {
     /// @param proposer The Safe owner or delegate proposing the transaction.
     function run(address proposer) public {
         DeployProtocolAdapterImplementation implementationDeployScript = new DeployProtocolAdapterImplementation();
-        address implementation = implementationDeployScript.deployed({isProduction: true});
+        address implementation = implementationDeployScript.deployed();
         implementationDeployScript.requireActiveRiscZeroVerifier(implementation);
 
         _propose({

@@ -55,8 +55,7 @@ contract ProtocolAdapterTest is Test {
         _verifierSelector = _verifier.SELECTOR();
 
         Options memory opts;
-        opts.constructorData =
-            abi.encode(_router, _verifierSelector, makeAddr("first allowed caller"), makeAddr("second allowed caller"));
+        opts.constructorData = abi.encode(_router, _verifierSelector);
 
         _pa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
