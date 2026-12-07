@@ -179,8 +179,10 @@ contract ProtocolAdapter is
             .paused();
     }
 
-    /// @inheritdoc IProtocolAdapter
-    function requireActiveRiscZeroVerifier() public view override {
+    /// @notice Reverts unless the RISC Zero verifier router has a verifier for the selector of the protocol adapter
+    /// and this verifier is not paused.
+    /// @dev The router reverts with `SelectorUnknown` or `SelectorRemoved` if it has no verifier for the selector.
+    function requireActiveRiscZeroVerifier( /* solhint-disable-line comprehensive-interface */ ) public view {
         require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
     }
 

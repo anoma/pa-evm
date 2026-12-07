@@ -157,11 +157,6 @@ interface IProtocolAdapter {
     /// @return isPaused Whether the verifier is paused or not.
     function riscZeroVerifierPaused() external view returns (bool isPaused);
 
-    /// @notice Reverts unless the RISC Zero verifier router has a verifier for the selector of the protocol adapter
-    /// and this verifier is not paused.
-    /// @dev The router reverts with `SelectorUnknown` or `SelectorRemoved` if it has no verifier for the selector.
-    function requireActiveRiscZeroVerifier() external view;
-
     /// @notice The trusted RISC Zero verifier router associated with the protocol adapter.
     /// @return verifierRouter The RISC Zero verifier router address.
     function RISC_ZERO_VERIFIER_ROUTER() external view returns (address verifierRouter);

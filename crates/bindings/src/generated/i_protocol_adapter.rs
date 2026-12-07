@@ -50,7 +50,6 @@ interface IProtocolAdapter {
     function execute(Transaction memory transaction) external;
     function pause() external;
     function paused() external view returns (bool isPaused);
-    function requireActiveRiscZeroVerifier() external view;
     function riscZeroVerifierPaused() external view returns (bool isPaused);
     function unpause() external;
 }
@@ -264,13 +263,6 @@ interface IProtocolAdapter {
         "internalType": "bool"
       }
     ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "requireActiveRiscZeroVerifier",
-    "inputs": [],
-    "outputs": [],
     "stateMutability": "view"
   },
   {
@@ -3911,162 +3903,6 @@ function paused() external view returns (bool isPaused);
     };
     #[derive(serde::Serialize, serde::Deserialize)]
     #[derive(Default, Debug, PartialEq, Eq, Hash)]
-    /**Function with signature `requireActiveRiscZeroVerifier()` and selector `0x1b5c5034`.
-```solidity
-function requireActiveRiscZeroVerifier() external view;
-```*/
-    #[allow(non_camel_case_types, non_snake_case, clippy::pub_underscore_fields)]
-    #[derive(Clone)]
-    pub struct requireActiveRiscZeroVerifierCall;
-    ///Container type for the return parameters of the [`requireActiveRiscZeroVerifier()`](requireActiveRiscZeroVerifierCall) function.
-    #[allow(non_camel_case_types, non_snake_case, clippy::pub_underscore_fields)]
-    #[derive(Clone)]
-    pub struct requireActiveRiscZeroVerifierReturn {}
-    #[allow(
-        non_camel_case_types,
-        non_snake_case,
-        clippy::pub_underscore_fields,
-        clippy::style
-    )]
-    const _: () = {
-        use alloy::sol_types as alloy_sol_types;
-        {
-            #[doc(hidden)]
-            #[allow(dead_code)]
-            type UnderlyingSolTuple<'a> = ();
-            #[doc(hidden)]
-            type UnderlyingRustTuple<'a> = ();
-            #[cfg(test)]
-            #[allow(dead_code, unreachable_patterns)]
-            fn _type_assertion(
-                _t: alloy_sol_types::private::AssertTypeEq<UnderlyingRustTuple>,
-            ) {
-                match _t {
-                    alloy_sol_types::private::AssertTypeEq::<
-                        <UnderlyingSolTuple as alloy_sol_types::SolType>::RustType,
-                    >(_) => {}
-                }
-            }
-            #[automatically_derived]
-            #[doc(hidden)]
-            impl ::core::convert::From<requireActiveRiscZeroVerifierCall>
-            for UnderlyingRustTuple<'_> {
-                fn from(value: requireActiveRiscZeroVerifierCall) -> Self {
-                    ()
-                }
-            }
-            #[automatically_derived]
-            #[doc(hidden)]
-            impl ::core::convert::From<UnderlyingRustTuple<'_>>
-            for requireActiveRiscZeroVerifierCall {
-                fn from(tuple: UnderlyingRustTuple<'_>) -> Self {
-                    Self
-                }
-            }
-        }
-        {
-            #[doc(hidden)]
-            #[allow(dead_code)]
-            type UnderlyingSolTuple<'a> = ();
-            #[doc(hidden)]
-            type UnderlyingRustTuple<'a> = ();
-            #[cfg(test)]
-            #[allow(dead_code, unreachable_patterns)]
-            fn _type_assertion(
-                _t: alloy_sol_types::private::AssertTypeEq<UnderlyingRustTuple>,
-            ) {
-                match _t {
-                    alloy_sol_types::private::AssertTypeEq::<
-                        <UnderlyingSolTuple as alloy_sol_types::SolType>::RustType,
-                    >(_) => {}
-                }
-            }
-            #[automatically_derived]
-            #[doc(hidden)]
-            impl ::core::convert::From<requireActiveRiscZeroVerifierReturn>
-            for UnderlyingRustTuple<'_> {
-                fn from(value: requireActiveRiscZeroVerifierReturn) -> Self {
-                    ()
-                }
-            }
-            #[automatically_derived]
-            #[doc(hidden)]
-            impl ::core::convert::From<UnderlyingRustTuple<'_>>
-            for requireActiveRiscZeroVerifierReturn {
-                fn from(tuple: UnderlyingRustTuple<'_>) -> Self {
-                    Self {}
-                }
-            }
-        }
-        impl requireActiveRiscZeroVerifierReturn {
-            fn _tokenize(
-                &self,
-            ) -> <requireActiveRiscZeroVerifierCall as alloy_sol_types::SolCall>::ReturnToken<
-                '_,
-            > {
-                ()
-            }
-        }
-        #[automatically_derived]
-        impl alloy_sol_types::SolCall for requireActiveRiscZeroVerifierCall {
-            type Parameters<'a> = ();
-            type Token<'a> = <Self::Parameters<
-                'a,
-            > as alloy_sol_types::SolType>::Token<'a>;
-            type Return = requireActiveRiscZeroVerifierReturn;
-            type ReturnTuple<'a> = ();
-            type ReturnToken<'a> = <Self::ReturnTuple<
-                'a,
-            > as alloy_sol_types::SolType>::Token<'a>;
-            const SIGNATURE: &'static str = "requireActiveRiscZeroVerifier()";
-            const SELECTOR: [u8; 4] = [27u8, 92u8, 80u8, 52u8];
-            #[inline]
-            fn new<'a>(
-                tuple: <Self::Parameters<'a> as alloy_sol_types::SolType>::RustType,
-            ) -> Self {
-                tuple.into()
-            }
-            #[inline]
-            fn tokenize(&self) -> Self::Token<'_> {
-                ()
-            }
-            #[inline]
-            fn tokenize_returns(ret: &Self::Return) -> Self::ReturnToken<'_> {
-                requireActiveRiscZeroVerifierReturn::_tokenize(ret)
-            }
-            #[inline]
-            fn abi_decode_returns(data: &[u8]) -> alloy_sol_types::Result<Self::Return> {
-                <Self::ReturnTuple<
-                    '_,
-                > as alloy_sol_types::SolType>::abi_decode_sequence(data)
-                    .map(Into::into)
-            }
-            #[inline]
-            fn abi_decode_returns_with_config(
-                data: &[u8],
-                config: alloy_sol_types::abi::AbiDecoderConfig,
-            ) -> alloy_sol_types::Result<Self::Return> {
-                <Self::ReturnTuple<
-                    '_,
-                > as alloy_sol_types::SolType>::abi_decode_sequence_with_config(
-                        data,
-                        config,
-                    )
-                    .map(Into::into)
-            }
-            #[inline]
-            fn abi_decode_returns_validate(
-                data: &[u8],
-            ) -> alloy_sol_types::Result<Self::Return> {
-                Self::abi_decode_returns_with_config(
-                    data,
-                    alloy_sol_types::abi::AbiDecoderConfig::new().validate(true),
-                )
-            }
-        }
-    };
-    #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Default, Debug, PartialEq, Eq, Hash)]
     /**Function with signature `riscZeroVerifierPaused()` and selector `0x67353122`.
 ```solidity
 function riscZeroVerifierPaused() external view returns (bool isPaused);
@@ -4393,8 +4229,6 @@ function unpause() external;
         #[allow(missing_docs)]
         paused(pausedCall),
         #[allow(missing_docs)]
-        requireActiveRiscZeroVerifier(requireActiveRiscZeroVerifierCall),
-        #[allow(missing_docs)]
         riscZeroVerifierPaused(riscZeroVerifierPausedCall),
         #[allow(missing_docs)]
         unpause(unpauseCall),
@@ -4407,7 +4241,6 @@ function unpause() external;
         ///
         /// Prefer using `SolInterface` methods instead.
         pub const SELECTORS: &'static [[u8; 4usize]] = &[
-            [27u8, 92u8, 80u8, 52u8],
             [63u8, 75u8, 168u8, 58u8],
             [92u8, 151u8, 90u8, 187u8],
             [103u8, 53u8, 49u8, 34u8],
@@ -4418,7 +4251,6 @@ function unpause() external;
         ];
         /// The names of the variants in the same order as `SELECTORS`.
         pub const VARIANT_NAMES: &'static [&'static str] = &[
-            ::core::stringify!(requireActiveRiscZeroVerifier),
             ::core::stringify!(unpause),
             ::core::stringify!(paused),
             ::core::stringify!(riscZeroVerifierPaused),
@@ -4429,7 +4261,6 @@ function unpause() external;
         ];
         /// The signatures in the same order as `SELECTORS`.
         pub const SIGNATURES: &'static [&'static str] = &[
-            <requireActiveRiscZeroVerifierCall as alloy_sol_types::SolCall>::SIGNATURE,
             <unpauseCall as alloy_sol_types::SolCall>::SIGNATURE,
             <pausedCall as alloy_sol_types::SolCall>::SIGNATURE,
             <riscZeroVerifierPausedCall as alloy_sol_types::SolCall>::SIGNATURE,
@@ -4463,7 +4294,7 @@ function unpause() external;
     impl alloy_sol_types::SolInterface for IProtocolAdapterCalls {
         const NAME: &'static str = "IProtocolAdapterCalls";
         const MIN_DATA_LENGTH: usize = 0usize;
-        const COUNT: usize = 8usize;
+        const COUNT: usize = 7usize;
         #[inline]
         fn selector(&self) -> [u8; 4] {
             match self {
@@ -4476,9 +4307,6 @@ function unpause() external;
                 Self::execute(_) => <executeCall as alloy_sol_types::SolCall>::SELECTOR,
                 Self::pause(_) => <pauseCall as alloy_sol_types::SolCall>::SELECTOR,
                 Self::paused(_) => <pausedCall as alloy_sol_types::SolCall>::SELECTOR,
-                Self::requireActiveRiscZeroVerifier(_) => {
-                    <requireActiveRiscZeroVerifierCall as alloy_sol_types::SolCall>::SELECTOR
-                }
                 Self::riscZeroVerifierPaused(_) => {
                     <riscZeroVerifierPausedCall as alloy_sol_types::SolCall>::SELECTOR
                 }
@@ -4516,19 +4344,6 @@ function unpause() external;
                 &[u8],
                 alloy_sol_types::abi::AbiDecoderConfig,
             ) -> alloy_sol_types::Result<IProtocolAdapterCalls>] = &[
-                {
-                    fn requireActiveRiscZeroVerifier(
-                        data: &[u8],
-                        config: alloy_sol_types::abi::AbiDecoderConfig,
-                    ) -> alloy_sol_types::Result<IProtocolAdapterCalls> {
-                        <requireActiveRiscZeroVerifierCall as alloy_sol_types::SolCall>::abi_decode_raw_with_config(
-                                data,
-                                config,
-                            )
-                            .map(IProtocolAdapterCalls::requireActiveRiscZeroVerifier)
-                    }
-                    requireActiveRiscZeroVerifier
-                },
                 {
                     fn unpause(
                         data: &[u8],
@@ -4665,11 +4480,6 @@ function unpause() external;
                 Self::paused(inner) => {
                     <pausedCall as alloy_sol_types::SolCall>::abi_encoded_size(inner)
                 }
-                Self::requireActiveRiscZeroVerifier(inner) => {
-                    <requireActiveRiscZeroVerifierCall as alloy_sol_types::SolCall>::abi_encoded_size(
-                        inner,
-                    )
-                }
                 Self::riscZeroVerifierPaused(inner) => {
                     <riscZeroVerifierPausedCall as alloy_sol_types::SolCall>::abi_encoded_size(
                         inner,
@@ -4703,12 +4513,6 @@ function unpause() external;
                 }
                 Self::paused(inner) => {
                     <pausedCall as alloy_sol_types::SolCall>::abi_encode_raw(inner, out)
-                }
-                Self::requireActiveRiscZeroVerifier(inner) => {
-                    <requireActiveRiscZeroVerifierCall as alloy_sol_types::SolCall>::abi_encode_raw(
-                        inner,
-                        out,
-                    )
                 }
                 Self::riscZeroVerifierPaused(inner) => {
                     <riscZeroVerifierPausedCall as alloy_sol_types::SolCall>::abi_encode_raw(
@@ -5301,12 +5105,6 @@ the bytecode concatenated with the constructor's ABI-encoded arguments.*/
         ///Creates a new call builder for the [`paused`] function.
         pub fn paused(&self) -> alloy_contract::SolCallBuilder<&P, pausedCall, N> {
             self.call_builder(&pausedCall)
-        }
-        ///Creates a new call builder for the [`requireActiveRiscZeroVerifier`] function.
-        pub fn requireActiveRiscZeroVerifier(
-            &self,
-        ) -> alloy_contract::SolCallBuilder<&P, requireActiveRiscZeroVerifierCall, N> {
-            self.call_builder(&requireActiveRiscZeroVerifierCall)
         }
         ///Creates a new call builder for the [`riscZeroVerifierPaused`] function.
         pub fn riscZeroVerifierPaused(
