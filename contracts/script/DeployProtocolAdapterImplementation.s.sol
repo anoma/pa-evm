@@ -20,6 +20,10 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
     /// @notice The CREATE2 salt for the implementation deployment, shared by the staging and production environments.
     bytes32 public constant IMPLEMENTATION_SALT = Parameters.IMPLEMENTATION_SALT;
 
+    /// @notice The artifact of the implementation, which `just contracts-build-implementation` writes.
+    /// @dev The compile of `src/ProtocolAdapter.sol` and its imports only, which a verifier reproduces.
+    string public constant IMPLEMENTATION_ARTIFACT = "out-implementation/ProtocolAdapter.sol/ProtocolAdapter.json";
+
     /// @notice The initialization data to pass to `upgradeToAndCall` when upgrading a proxy to this implementation: a
     /// call that reverts unless the RISC Zero verifier of the implementation is active.
     bytes public constant INITIALIZATION_DATA = abi.encodeCall(ProtocolAdapter.requireActiveRiscZeroVerifier, ());
@@ -30,12 +34,14 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
     /// @notice Thrown if the implementation of the current source version is already deployed.
     error ImplementationAlreadyDeployed(address implementation);
 
+    /// @notice Thrown if the implementation is not deployed at the predicted address.
+    error ImplementationNotAtPredictedAddress(address predicted, address implementation);
+
     /// @notice Validates the protocol adapter implementation for upgrade safety and deploys it on supported networks.
     /// @return implementation The protocol adapter implementation contract.
     function run() public returns (address implementation) {
-        bytes memory constructorData;
-        (implementation, constructorData) = predict();
-        require(implementation.code.length == 0, ImplementationAlreadyDeployed({implementation: implementation}));
+        (address predicted, bytes memory constructorData) = predict();
+        require(predicted.code.length == 0, ImplementationAlreadyDeployed({implementation: predicted}));
 
         Options memory opts;
         opts.constructorData = constructorData;
@@ -43,13 +49,14 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
         Upgrades.validateImplementation("ProtocolAdapter.sol", opts);
 
         vm.startBroadcast();
-        implementation = address(
-            new ProtocolAdapter{salt: IMPLEMENTATION_SALT}({
-                riscZeroVerifierRouter: address(getRouterData().router),
-                riscZeroVerifierSelector: RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR
-            })
-        );
+        implementation = vm.deployCode(IMPLEMENTATION_ARTIFACT, constructorData, IMPLEMENTATION_SALT);
         vm.stopBroadcast();
+
+        // Forge deploys from the sender if it cannot load the CREATE2 factory from the RPC; the revert sends nothing.
+        require(
+            implementation == predicted,
+            ImplementationNotAtPredictedAddress({predicted: predicted, implementation: implementation})
+        );
     }
 
     /// @notice Predicts the deterministic address the implementation of this source version deploys to.
@@ -70,8 +77,8 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
 
         bytes32 salt = IMPLEMENTATION_SALT;
         constructorData = abi.encode(address(data.router), RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR);
-        // The creation code of one fixed type precedes its ABI-encoded arguments, so the split is unambiguous.
-        bytes memory initCode = abi.encodePacked(type(ProtocolAdapter).creationCode, constructorData);
+        // The creation code of one fixed artifact precedes its ABI-encoded arguments, so the split is unambiguous.
+        bytes memory initCode = abi.encodePacked(vm.getCode(IMPLEMENTATION_ARTIFACT), constructorData);
 
         implementation = vm.computeCreate2Address({salt: salt, initCodeHash: keccak256(initCode)});
     }

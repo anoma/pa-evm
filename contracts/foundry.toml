@@ -14,11 +14,12 @@ via_ir = true
 optimizer_runs = 10_000
 allow_internal_expect_revert = true
 
-# Let scripts and tests read the build artifacts, which `openzeppelin-foundry-upgrades` needs, and the
-# deployment records with the `Cargo.toml` that names their package. Setting `fs_permissions` replaces the implicit
-# artifact access.
+# Let scripts and tests read the build artifacts, which `openzeppelin-foundry-upgrades` needs, the implementation
+# artifacts, and the deployment records with the `Cargo.toml` that names their package. Setting `fs_permissions`
+# replaces the implicit artifact access.
 fs_permissions = [
     { access = "read", path = "out" },
+    { access = "read", path = "out-implementation" },
     { access = "read", path = "../crates/bindings/deployments.json" },
     { access = "read", path = "../crates/bindings/Cargo.toml" },
 ]
@@ -31,8 +32,7 @@ build_info = true
 extra_output = ["storageLayout"]
 
 # Deterministic deployment settings (https://book.getfoundry.sh/guides/deterministic-deployments-using-create2#configuring-your-foundrytoml)
-# We intentionally omit `cbor_metadata = false` since the metadata helps verification. 
-# Instead we ensure that only the files required for the deploy script are built within the justfile.
+# We intentionally omit `cbor_metadata = false` since the metadata helps verification.
 bytecode_hash = "none"
 
 
