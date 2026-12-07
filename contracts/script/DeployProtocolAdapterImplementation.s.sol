@@ -20,18 +20,15 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
     /// @notice The CREATE2 salt for the implementation deployment, shared by the staging and production environments.
     bytes32 public constant IMPLEMENTATION_SALT = Parameters.IMPLEMENTATION_SALT;
 
-    /// @notice The initialization data to pass to `upgradeToAndCall` when upgrading a proxy to this implementation —
-    /// empty because the current version requires no reinitialization.
-    bytes public constant INITIALIZATION_DATA = "";
+    /// @notice The initialization data to pass to `upgradeToAndCall` when upgrading a proxy to this implementation: a
+    /// call that reverts unless the RISC Zero verifier of the implementation is active.
+    bytes public constant INITIALIZATION_DATA = abi.encodeCall(ProtocolAdapter.requireActiveRiscZeroVerifier, ());
 
     /// @notice Thrown if the implementation of the current source version is not deployed yet.
     error ImplementationNotDeployed(address implementation);
 
     /// @notice Thrown if the implementation of the current source version is already deployed.
     error ImplementationAlreadyDeployed(address implementation);
-
-    /// @notice Thrown if the RISC Zero verifier for the selector of an implementation is paused.
-    error RiscZeroVerifierPaused(address implementation);
 
     /// @notice Validates the protocol adapter implementation for upgrade safety and deploys it on supported networks.
     /// @return implementation The protocol adapter implementation contract.
@@ -84,16 +81,5 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
     function deployed() public view returns (address implementation) {
         (implementation,) = predict();
         require(implementation.code.length != 0, ImplementationNotDeployed({implementation: implementation}));
-    }
-
-    /// @notice Reverts unless the RISC Zero router has a verifier for the selector of an implementation and this
-    /// verifier is not paused, so that an upgrade to the implementation does not stop `execute`.
-    /// @dev The router reverts with `SelectorUnknown` or `SelectorRemoved` if it has no verifier for the selector.
-    /// @param implementation The implementation to check.
-    function requireActiveRiscZeroVerifier(address implementation) public view {
-        require(
-            !ProtocolAdapter(implementation).riscZeroVerifierPaused(),
-            RiscZeroVerifierPaused({implementation: implementation})
-        );
     }
 }

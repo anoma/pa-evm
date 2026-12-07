@@ -179,6 +179,11 @@ contract ProtocolAdapter is
             .paused();
     }
 
+    /// @inheritdoc IProtocolAdapter
+    function requireActiveRiscZeroVerifier() public view override {
+        require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
+    }
+
     /// @notice Processes an action by
     /// * checking the logic references of the consumed and created resources against the denylists,
     /// * checking that the commitment tree roots referenced by the consumed resources are historical roots,
@@ -349,8 +354,7 @@ contract ProtocolAdapter is
         __LogicRefDenylist_init();
         __KindTreeRoot_init();
 
-        // Sanity check that the verifier is not paused already.
-        require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
+        requireActiveRiscZeroVerifier();
     }
 
     /// @notice Allows only the owner to upgrade the proxy.
