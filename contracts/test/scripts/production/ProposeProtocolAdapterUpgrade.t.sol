@@ -91,9 +91,7 @@ contract ProposeProtocolAdapterUpgradeTest is RiscZeroRouterFixture, SafeFixture
 
         _stopRiscZeroVerifier(ProtocolAdapter(_implementation).RISC_ZERO_VERIFIER_SELECTOR());
 
-        vm.expectRevert(
-            abi.encodeWithSelector(DeployProtocolAdapterImplementation.RiscZeroVerifierPaused.selector, _implementation)
-        );
+        vm.expectRevert(ProtocolAdapter.RiscZeroVerifierPaused.selector, _implementation);
         script.run({proposer: _owner});
     }
 

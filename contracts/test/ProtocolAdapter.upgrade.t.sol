@@ -14,6 +14,7 @@ import {
 import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
 import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/test/RiscZeroMockVerifier.sol";
 
+import {DeployProtocolAdapterImplementation} from "../script/DeployProtocolAdapterImplementation.s.sol";
 import {IProtocolAdapter} from "../src/interfaces/IProtocolAdapter.sol";
 import {ProtocolAdapter} from "../src/ProtocolAdapter.sol";
 import {TxGen} from "./libs/TxGen.sol";
@@ -82,7 +83,9 @@ contract ProtocolAdapterUpgradeTest is Test {
         // is unchanged (it is already validated during the proxy deployment in `setUp`).
         address newImplementation = address(new ProtocolAdapter(address(_router), _NEW_VERIFIER_SELECTOR));
 
-        UnsafeUpgrades.upgradeProxy(address(_pa), newImplementation, "", _OWNER);
+        UnsafeUpgrades.upgradeProxy(
+            address(_pa), newImplementation, new DeployProtocolAdapterImplementation().INITIALIZATION_DATA(), _OWNER
+        );
 
         // The new selector is in place and the protocol adapter is operational again.
         assertEq(_pa.RISC_ZERO_VERIFIER_SELECTOR(), _NEW_VERIFIER_SELECTOR, "the new selector should be in place");
@@ -158,6 +161,30 @@ contract ProtocolAdapterUpgradeTest is Test {
         _pa.execute(txnAfterPause);
 
         assertEq(_pa.commitmentCount(), commitmentCountBeforePause + 1, "the replayed transaction should settle");
+    }
+
+    function test_upgrade_with_the_initialization_data_reverts_if_the_router_has_no_verifier_for_the_selector() public {
+        address newImplementation = address(new ProtocolAdapter(address(_router), _NEW_VERIFIER_SELECTOR));
+        bytes memory initializationData = new DeployProtocolAdapterImplementation().INITIALIZATION_DATA();
+
+        vm.prank(_OWNER);
+        vm.expectRevert(
+            abi.encodeWithSelector(RiscZeroVerifierRouter.SelectorUnknown.selector, _NEW_VERIFIER_SELECTOR),
+            address(_router)
+        );
+        _pa.upgradeToAndCall(newImplementation, initializationData);
+    }
+
+    function test_upgrade_with_the_initialization_data_reverts_if_the_verifier_is_stopped() public {
+        address newImplementation = address(new ProtocolAdapter(address(_router), _verifier.SELECTOR()));
+        bytes memory initializationData = new DeployProtocolAdapterImplementation().INITIALIZATION_DATA();
+
+        vm.prank(_emergencyStop.owner());
+        _emergencyStop.estop();
+
+        vm.prank(_OWNER);
+        vm.expectRevert(ProtocolAdapter.RiscZeroVerifierPaused.selector, address(_pa));
+        _pa.upgradeToAndCall(newImplementation, initializationData);
     }
 
     function test_upgrade_reverts_if_the_caller_is_not_the_owner() public {

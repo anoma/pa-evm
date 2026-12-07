@@ -12,36 +12,37 @@
 | latestCommitmentTreeRoot                                                         |            8052 |   8052 |   8052 |   8052 |       1 |
 | pause                                                                            |           26194 |  26194 |  26194 |  26194 |       1 |
 | setKindTreeRoot                                                                  |            9073 |   9073 |   9073 |   9073 |       1 |
-| upgradeToAndCall                                                                 |           10853 |  10853 |  10853 |  10853 |       1 |
+| upgradeToAndCall                                                                 |           10875 |  10875 |  10875 |  10875 |       1 |
 
 | src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
 |--------------------------------------------------|-----------------|--------|--------|--------|---------|
 | Deployment Cost                                  | Deployment Size |        |        |        |         |
-|                                          3320625 |           15611 |        |        |        |         |
+|                                          3278685 |           15417 |        |        |        |         |
 |                                                  |                 |        |        |        |         |
 | Function Name                                    | Min             | Avg    | Median | Max    | # Calls |
-| EMPTY_KIND_TREE_ROOT                             |             285 |    285 |    285 |    285 |      10 |
-| RISC_ZERO_VERIFIER_ROUTER                        |             357 |    357 |    357 |    357 |       1 |
-| RISC_ZERO_VERIFIER_SELECTOR                      |             668 |    668 |    668 |    668 |       6 |
-| UPGRADE_INTERFACE_VERSION                        |             818 |    818 |    818 |    818 |       2 |
-| VERSION                                          |            1055 |   1055 |   1055 |   1055 |       2 |
-| commitmentCount                                  |            2699 |   2699 |   2699 |   2699 |       6 |
+| EMPTY_KIND_TREE_ROOT                             |             307 |    307 |    307 |    307 |      10 |
+| RISC_ZERO_VERIFIER_ROUTER                        |             379 |    379 |    379 |    379 |       1 |
+| RISC_ZERO_VERIFIER_SELECTOR                      |             690 |    690 |    690 |    690 |       6 |
+| UPGRADE_INTERFACE_VERSION                        |             840 |    840 |    840 |    840 |       2 |
+| VERSION                                          |            1077 |   1077 |   1077 |   1077 |       2 |
+| commitmentCount                                  |            2721 |   2721 |   2721 |   2721 |       6 |
 | denyLogicRefs                                    |             434 |  29455 |  28122 |  53410 |      12 |
-| execute                                          |             662 | 163848 | 183589 | 420617 |      54 |
-| getImplementation                                |             617 |   1017 |    617 |   2617 |       5 |
-| getKindTreeRoot                                  |            2831 |   2831 |   2831 |   2831 |       5 |
-| initialize                                       |            3032 | 150600 | 152876 | 152876 |     123 |
+| execute                                          |             684 | 163882 | 183633 | 420665 |      54 |
+| getImplementation                                |             639 |   1039 |    639 |   2639 |       5 |
+| getKindTreeRoot                                  |            2853 |   2853 |   2853 |   2853 |       5 |
+| initialize                                       |            3054 | 150682 | 152922 | 152922 |     125 |
 | isLogicRefDenied                                 |            2423 |   2426 |   2423 |   2430 |      13 |
-| isNullifierContained                             |            2755 |   2755 |   2755 |   2755 |       6 |
-| latestCommitmentTreeRoot                         |            4808 |   6500 |   6394 |   9037 |      10 |
-| owner                                            |            2548 |   2548 |   2548 |   2548 |      31 |
-| pause                                            |             507 |  20300 |  26172 |  26172 |      13 |
-| paused                                           |            2378 |   2378 |   2378 |   2378 |       6 |
-| proxiableUUID                                    |             268 |    268 |    268 |    268 |       4 |
-| riscZeroVerifierPaused                           |            5505 |  10224 |  10951 |  10951 |      15 |
-| setKindTreeRoot                                  |             536 |   6135 |   8051 |   9051 |      10 |
-| unpause                                          |             309 |   5094 |   5660 |   8747 |       4 |
-| upgradeToAndCall                                 |             997 |   7736 |   3531 |  24267 |       6 |
+| isNullifierContained                             |            2777 |   2777 |   2777 |   2777 |       6 |
+| latestCommitmentTreeRoot                         |            4864 |   6552 |   6447 |   9080 |      10 |
+| owner                                            |            2570 |   2570 |   2570 |   2570 |      31 |
+| pause                                            |             529 |  20322 |  26194 |  26194 |      13 |
+| paused                                           |            2400 |   2400 |   2400 |   2400 |       6 |
+| proxiableUUID                                    |             290 |    290 |    290 |    290 |       6 |
+| requireActiveRiscZeroVerifier                    |            1829 |   8539 |  10829 |  10834 |      15 |
+| riscZeroVerifierPaused                           |           10973 |  10973 |  10973 |  10973 |       5 |
+| setKindTreeRoot                                  |             558 |   6157 |   8073 |   9073 |      10 |
+| unpause                                          |             331 |   5116 |   5682 |   8769 |       4 |
+| upgradeToAndCall                                 |            1019 |  12592 |  11135 |  24333 |       8 |
 
 | src/examples/BlockTimeForwarder.sol:BlockTimeForwarder Contract |                 |     |        |     |         |
 |-----------------------------------------------------------------|-----------------|-----|--------|-----|---------|

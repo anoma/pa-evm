@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {UUPSUpgradeable} from "@openzeppelin-contracts-5.7.0/proxy/utils/UUPSUpgradeable.sol";
 
+import {ProtocolAdapter} from "../../src/ProtocolAdapter.sol";
 import {DeployProtocolAdapterImplementation} from "../DeployProtocolAdapterImplementation.s.sol";
 import {StagingScript} from "./StagingScript.s.sol";
 
@@ -20,7 +21,7 @@ contract ExecuteProtocolAdapterUpgrade is StagingScript {
     function run(bool isProduction) public {
         DeployProtocolAdapterImplementation implementationDeployScript = new DeployProtocolAdapterImplementation();
         address implementation = implementationDeployScript.deployed();
-        implementationDeployScript.requireActiveRiscZeroVerifier(implementation);
+        ProtocolAdapter(implementation).requireActiveRiscZeroVerifier();
         address proxy = _requireRecordedProxy(isProduction);
         address owner = _stagingOwner({proxy: proxy});
 

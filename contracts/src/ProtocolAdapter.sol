@@ -179,6 +179,13 @@ contract ProtocolAdapter is
             .paused();
     }
 
+    /// @notice Reverts unless the RISC Zero verifier router has a verifier for the selector of the protocol adapter
+    /// and this verifier is not paused.
+    /// @dev The router reverts with `SelectorUnknown` or `SelectorRemoved` if it has no verifier for the selector.
+    function requireActiveRiscZeroVerifier( /* solhint-disable-line comprehensive-interface */ ) public view {
+        require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
+    }
+
     /// @notice Processes an action by
     /// * checking the logic references of the consumed and created resources against the denylists,
     /// * checking that the commitment tree roots referenced by the consumed resources are historical roots,
@@ -349,8 +356,7 @@ contract ProtocolAdapter is
         __LogicRefDenylist_init();
         __KindTreeRoot_init();
 
-        // Sanity check that the verifier is not paused already.
-        require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
+        requireActiveRiscZeroVerifier();
     }
 
     /// @notice Allows only the owner to upgrade the proxy.
