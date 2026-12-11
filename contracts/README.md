@@ -109,40 +109,29 @@ forge doc
 
 #### Deployment
 
-To simulate deployment on sepolia, run
+The scripts deploy and predict the protocol adapter from `out-implementation/`, which `just contracts-build-implementation` writes. The recipes below run this build first. Before a plain `forge script`, run it yourself: a script uses the code that `out-implementation/` holds, also if that code is out of date.
+
+To simulate the deployment of the implementation and a proxy, run
 
 ```sh
-forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
-  --sig "run(bool)" <IS_PRODUCTION> \
-  --rpc-url sepolia
+export IS_PRODUCTION=<true|false>
+just contracts-simulate-proxy <CHAIN>
 ```
 
-Append the
+To deploy them, run
 
-- `--broadcast` flag to deploy on sepolia
-- `--verify` flag for subsequent contract verification (Sourcify by default; set `ETHERSCAN_API_KEY` to also verify on Etherscan)
-- `--slow` flag to add 15 seconds of waiting time between verification attempts
-- `--account <ACCOUNT_NAME>` flag to use a previously imported keystore (see
-  `cast wallet --help` for more info)
+```sh
+just contracts-deploy-proxy <ACCOUNT_NAME> <CHAIN>
+```
+
+`<ACCOUNT_NAME>` is a keystore that you imported with `cast wallet import` (see `cast wallet --help`).
 
 #### Block Explorer Verification
 
-For post-deployment verification on **Sourcify** run
+To verify the implementation and the proxy on Sourcify and Etherscan, set `ETHERSCAN_API_KEY` and run
 
 ```sh
-forge verify-contract \
-   <ADDRESS> \
-   src/ProtocolAdapter.sol:ProtocolAdapter \
-   --chain sepolia \
-   --verifier sourcify
+just contracts-verify-deployment <IMPLEMENTATION_ADDRESS> <PROXY_ADDRESS> <CHAIN>
 ```
 
-For **Etherscan** (requires `ETHERSCAN_API_KEY`) run
-
-```sh
-forge verify-contract \
-   <ADDRESS> \
-   src/ProtocolAdapter.sol:ProtocolAdapter \
-   --chain sepolia \
-   --verifier etherscan
-```
+`just contracts-verify-impl` and `just contracts-verify-proxy` verify one contract. Do not use the `--verify` flag of `forge script`: it looks for the contract in the compile of the script, which can have other code than `out-implementation/`.
