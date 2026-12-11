@@ -109,7 +109,7 @@ forge doc
 
 #### Deployment
 
-The scripts deploy and predict the protocol adapter from `out-implementation/`, which `just contracts-build-implementation` writes. The recipes below run this build first. Before a plain `forge script`, run it yourself: a script uses the code that `out-implementation/` holds, also if that code is out of date.
+The scripts deploy and predict the protocol adapter and the ERC-1967 proxy from `out-implementation/`, which `just contracts-build-implementation` writes. The recipes below run this build first. Before a plain `forge script`, run it yourself: a script uses the code that `out-implementation/` holds, also if that code is out of date.
 
 To simulate the deployment of the implementation and a proxy, run
 

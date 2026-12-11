@@ -35,10 +35,12 @@ contracts-clean:
 contracts-build *args:
     cd contracts && forge build {{ args }}
 
-# Build the protocol adapter that the scripts deploy and predict and that the bindings carry
+# Build the protocol adapter and the ERC-1967 proxy that the scripts deploy and predict and that the bindings carry
 contracts-build-implementation:
-    # Only `src/ProtocolAdapter.sol` and its imports, as a verifier compiles it: with via_ir, other files in the compile change the bytecode.
+    # Each contract with its own imports only, as a verifier compiles it: with via_ir, other files in the compile change the bytecode.
     cd contracts && forge build --force --out out-implementation --cache-path cache-implementation src/ProtocolAdapter.sol
+    cd contracts && forge build --out out-implementation --cache-path cache-implementation \
+        dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol
 
 # Lint contracts: forge lint, then solhint for the rules that forge lint lacks
 contracts-lint:
@@ -83,11 +85,9 @@ contracts-test *args: contracts-build-implementation
 
 # Regenerate Rust bindings from contracts
 contracts-gen-bindings: contracts-build-implementation
-    # The proxy and the parameters compile apart from the protocol adapter, so that they cannot change its bytecode.
+    # The parameters compile apart from the protocol adapter and the proxy, so that they cannot change their bytecode.
     # `forge bind` builds without bytecode, so it reads these artifacts.
-    cd contracts && forge build --out out-implementation --cache-path cache-implementation \
-        dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol \
-        test/DeploymentParameters.sol \
+    cd contracts && forge build --out out-implementation --cache-path cache-implementation test/DeploymentParameters.sol \
         && forge bind \
         --skip-build \
         --out out-implementation \
