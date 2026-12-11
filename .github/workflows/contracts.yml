@@ -76,6 +76,9 @@ jobs:
       - name: Check that bindings are up-to-date
         run: just bindings-check
 
+      - name: Check that the creation code hashes are up-to-date
+        run: just contracts-code-hashes-check
+
       - name: Run Forge tests
         run: just contracts-test
         env:

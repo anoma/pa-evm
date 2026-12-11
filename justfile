@@ -97,6 +97,15 @@ contracts-gen-bindings: contracts-build-implementation
         --module \
         --overwrite
 
+# Record the creation code hashes of the protocol adapter and the ERC-1967 proxy, which the deploy and upgrade scripts check
+contracts-gen-code-hashes: contracts-build-implementation
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd contracts
+    hash() { cast keccak "$(jq -r '.bytecode.object' "out-implementation/$1.sol/$1.json")"; }
+    jq -n --arg protocolAdapter "$(hash ProtocolAdapter)" --arg proxy "$(hash ERC1967Proxy)" \
+        '{ProtocolAdapter: $protocolAdapter, ERC1967Proxy: $proxy}' > creation-code-hashes.json
+
 # Regenerate the gas report of the contracts that `gas_reports` in foundry.toml lists
 contracts-gen-gas-report: contracts-build-implementation
     # Fuzz and invariant tests use other inputs on each run, so the report counts only the `test_` unit tests.
@@ -321,6 +330,10 @@ bindings-test *args:
 bindings-check: contracts-gen-bindings
     git diff --exit-code crates/bindings/src/generated/
 
+# Check the creation code hashes are up-to-date
+contracts-code-hashes-check: contracts-gen-code-hashes
+    git diff --exit-code contracts/creation-code-hashes.json
+
 # Check the gas report is up-to-date
 contracts-gas-report-check: contracts-gen-gas-report
     git diff --exit-code docs/gas-report.md
@@ -424,5 +437,7 @@ all-check:
     @just all-lint
     @echo "==> Checking bindings are up-to-date..."
     @just bindings-check
+    @echo "==> Checking the creation code hashes are up-to-date..."
+    @just contracts-code-hashes-check
     @echo "==> Checking the gas report is up-to-date..."
     @just contracts-gas-report-check

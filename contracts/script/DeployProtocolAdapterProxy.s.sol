@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {ProtocolAdapter} from "../src/ProtocolAdapter.sol";
 import {DeployProtocolAdapterImplementation} from "./DeployProtocolAdapterImplementation.s.sol";
+import {CreationCodes} from "./libs/CreationCodes.sol";
 import {DeploymentsJson} from "./libs/DeploymentsJson.sol";
 import {Parameters} from "./libs/Parameters.sol";
 import {RecordedDeploymentsScript} from "./RecordedDeploymentsScript.s.sol";
@@ -27,7 +28,7 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
 
     /// @notice The artifact of the ERC-1967 proxy, which `just contracts-build-implementation` writes.
     /// @dev The compile of the proxy and its imports only, which a verifier reproduces.
-    string public constant PROXY_ARTIFACT = "out-implementation/ERC1967Proxy.sol/ERC1967Proxy.json";
+    string public constant PROXY_ARTIFACT = CreationCodes._ERC1967_PROXY_ARTIFACT;
 
     /// @notice Thrown if the environment already has a deployment recorded for this chain.
     error DeploymentAlreadyRecorded(string environment, uint256 chainId);
@@ -110,7 +111,7 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
         initializerData = abi.encodeCall(
             ProtocolAdapter.initialize, (isProduction ? PROXY_OWNER_PRODUCTION : PROXY_OWNER_STAGING)
         );
-        creationCode = vm.getCode(PROXY_ARTIFACT);
+        creationCode = CreationCodes.erc1967Proxy();
 
         bytes memory constructorArgs = abi.encode(implementation, initializerData);
 
