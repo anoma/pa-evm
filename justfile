@@ -35,10 +35,12 @@ contracts-clean:
 contracts-build *args:
     cd contracts && forge build {{ args }}
 
-# Build the protocol adapter that the scripts deploy and predict and that the bindings carry
+# Build the protocol adapter and the ERC-1967 proxy that the scripts deploy and predict and that the bindings carry
 contracts-build-implementation:
-    # Only `src/ProtocolAdapter.sol` and its imports, as a verifier compiles it: with via_ir, other files in the compile change the bytecode.
+    # Each contract with its own imports only, as a verifier compiles it: with via_ir, other files in the compile change the bytecode.
     cd contracts && forge build --force --out out-implementation --cache-path cache-implementation src/ProtocolAdapter.sol
+    cd contracts && forge build --out out-implementation --cache-path cache-implementation \
+        dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol
 
 # Lint contracts: forge lint, then solhint for the rules that forge lint lacks
 contracts-lint:
@@ -83,11 +85,9 @@ contracts-test *args: contracts-build-implementation
 
 # Regenerate Rust bindings from contracts
 contracts-gen-bindings: contracts-build-implementation
-    # The proxy and the parameters compile apart from the protocol adapter, so that they cannot change its bytecode.
+    # The parameters compile apart from the protocol adapter and the proxy, so that they cannot change their bytecode.
     # `forge bind` builds without bytecode, so it reads these artifacts.
-    cd contracts && forge build --out out-implementation --cache-path cache-implementation \
-        dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol \
-        test/DeploymentParameters.sol \
+    cd contracts && forge build --out out-implementation --cache-path cache-implementation test/DeploymentParameters.sol \
         && forge bind \
         --skip-build \
         --out out-implementation \
@@ -96,6 +96,15 @@ contracts-gen-bindings: contracts-build-implementation
         --bindings-path ../crates/bindings/src/generated/ \
         --module \
         --overwrite
+
+# Record the creation code hashes of the protocol adapter and the ERC-1967 proxy, which the deploy and upgrade scripts check
+contracts-gen-code-hashes: contracts-build-implementation
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd contracts
+    hash() { cast keccak "$(jq -r '.bytecode.object' "out-implementation/$1.sol/$1.json")"; }
+    jq -n --arg protocolAdapter "$(hash ProtocolAdapter)" --arg proxy "$(hash ERC1967Proxy)" \
+        '{ProtocolAdapter: $protocolAdapter, ERC1967Proxy: $proxy}' > creation-code-hashes.json
 
 # Regenerate the gas report of the contracts that `gas_reports` in foundry.toml lists
 contracts-gen-gas-report: contracts-build-implementation
@@ -321,6 +330,10 @@ bindings-test *args:
 bindings-check: contracts-gen-bindings
     git diff --exit-code crates/bindings/src/generated/
 
+# Check the creation code hashes are up-to-date
+contracts-code-hashes-check: contracts-gen-code-hashes
+    git diff --exit-code contracts/creation-code-hashes.json
+
 # Check the gas report is up-to-date
 contracts-gas-report-check: contracts-gen-gas-report
     git diff --exit-code docs/gas-report.md
@@ -424,5 +437,7 @@ all-check:
     @just all-lint
     @echo "==> Checking bindings are up-to-date..."
     @just bindings-check
+    @echo "==> Checking the creation code hashes are up-to-date..."
+    @just contracts-code-hashes-check
     @echo "==> Checking the gas report is up-to-date..."
     @just contracts-gas-report-check
