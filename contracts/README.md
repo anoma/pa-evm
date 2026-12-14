@@ -99,6 +99,10 @@ slither .
 
 To regenerate the Rust bindings (see the [forge bind](https://getfoundry.sh/forge/reference/bind/) documentation), run `just contracts-gen-bindings` from the repository root. It builds only the files of the contracts that get bindings: with `via_ir`, the set of compiled files changes the bytecode, and a verifier such as Etherscan or Sourcify compiles a contract with its own imports only.
 
+#### Creation Code Hashes
+
+[`creation-code-hashes.json`](./creation-code-hashes.json) records the keccak256 hash of the creation code of the protocol adapter and of the ERC-1967 proxy. The deploy and upgrade scripts revert before they send a transaction if the code in `out-implementation/` has another hash, for example because the source changed or another compiler built it. After a change to the contracts, run `just contracts-gen-code-hashes` from the repository root. CI checks the file with `just contracts-code-hashes-check`.
+
 #### Documentation
 
 Run
@@ -109,7 +113,7 @@ forge doc
 
 #### Deployment
 
-The scripts deploy and predict the protocol adapter from `out-implementation/`, which `just contracts-build-implementation` writes. The recipes below run this build first. Before a plain `forge script`, run it yourself: a script uses the code that `out-implementation/` holds, also if that code is out of date.
+The scripts deploy and predict the protocol adapter and the ERC-1967 proxy from `out-implementation/`, which `just contracts-build-implementation` writes. The recipes below run this build first. Before a plain `forge script`, run it yourself: a script reverts if the code in `out-implementation/` does not have the recorded hash.
 
 To simulate the deployment of the implementation and a proxy, run
 

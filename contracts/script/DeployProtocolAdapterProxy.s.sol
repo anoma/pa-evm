@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {ERC1967Proxy} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol";
-
 import {ProtocolAdapter} from "../src/ProtocolAdapter.sol";
 import {DeployProtocolAdapterImplementation} from "./DeployProtocolAdapterImplementation.s.sol";
+import {CreationCodes} from "./libs/CreationCodes.sol";
 import {DeploymentsJson} from "./libs/DeploymentsJson.sol";
 import {Parameters} from "./libs/Parameters.sol";
 import {RecordedDeploymentsScript} from "./RecordedDeploymentsScript.s.sol";
@@ -27,11 +26,18 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
     /// @notice The production environment proxy owner — the Safe multisig queueing upgrades.
     address public constant PROXY_OWNER_PRODUCTION = Parameters.PA_MULTISIG;
 
+    /// @notice The artifact of the ERC-1967 proxy, which `just contracts-build-implementation` writes.
+    /// @dev The compile of the proxy and its imports only, which a verifier reproduces.
+    string public constant PROXY_ARTIFACT = CreationCodes._ERC1967_PROXY_ARTIFACT;
+
     /// @notice Thrown if the environment already has a deployment recorded for this chain.
     error DeploymentAlreadyRecorded(string environment, uint256 chainId);
 
     /// @notice Thrown if the proxy of this source version is already deployed.
     error ProxyAlreadyDeployed(address proxy);
+
+    /// @notice Thrown if the proxy is not deployed at the predicted address.
+    error ProxyNotAtPredictedAddress(address predicted, address proxy);
 
     /// @notice Deploys an ERC-1967 proxy pointing to the protocol adapter implementation deterministically. The
     /// implementation is validated for upgrade safety and deployed first, unless the other environment deployed it
@@ -49,6 +55,7 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
         DeployProtocolAdapterImplementation implementationDeployScript = new DeployProtocolAdapterImplementation();
 
         bytes32 salt = isProduction ? PROXY_SALT_PRODUCTION : PROXY_SALT_STAGING;
+        address predicted;
 
         // Checks
         {
@@ -59,9 +66,9 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
 
             (implementation,) = implementationDeployScript.predict();
 
-            (proxy, initializerData, creationCode) =
+            (predicted, initializerData, creationCode) =
                 _predict({salt: salt, implementation: implementation, isProduction: isProduction});
-            require(proxy.code.length == 0, ProxyAlreadyDeployed({proxy: proxy}));
+            require(predicted.code.length == 0, ProxyAlreadyDeployed({proxy: predicted}));
         }
 
         // Deployment
@@ -70,8 +77,11 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
         }
 
         vm.startBroadcast();
-        proxy = address(new ERC1967Proxy{salt: salt}({implementation: implementation, _data: initializerData}));
+        proxy = vm.deployCode(PROXY_ARTIFACT, abi.encode(implementation, initializerData), salt);
         vm.stopBroadcast();
+
+        // Forge deploys from the sender if it cannot load the CREATE2 factory from the RPC; the revert sends nothing.
+        require(proxy == predicted, ProxyNotAtPredictedAddress({predicted: predicted, proxy: proxy}));
     }
 
     /// @notice Predicts the deterministic address the proxy of this source version deploys to.
@@ -95,17 +105,17 @@ contract DeployProtocolAdapterProxy is RecordedDeploymentsScript {
     /// @return creationCode The ERC-1967 proxy creation code.
     function _predict(bytes32 salt, address implementation, bool isProduction)
         internal
-        pure
+        view
         returns (address proxy, bytes memory initializerData, bytes memory creationCode)
     {
         initializerData = abi.encodeCall(
             ProtocolAdapter.initialize, (isProduction ? PROXY_OWNER_PRODUCTION : PROXY_OWNER_STAGING)
         );
-        creationCode = type(ERC1967Proxy).creationCode;
+        creationCode = CreationCodes.erc1967Proxy();
 
         bytes memory constructorArgs = abi.encode(implementation, initializerData);
 
-        // The creation code of one fixed type precedes its ABI-encoded arguments, so the split is unambiguous.
+        // The creation code of one fixed artifact precedes its ABI-encoded arguments, so the split is unambiguous.
         bytes memory initCode = abi.encodePacked(creationCode, constructorArgs);
 
         proxy = vm.computeCreate2Address({salt: salt, initCodeHash: keccak256(initCode)});

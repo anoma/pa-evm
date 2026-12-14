@@ -62,6 +62,12 @@ These apply to all three cases and are done once per session.
   just bindings-check
   ```
 
+- [ ] Check that the creation code hashes are up-to-date with
+
+  ```sh
+  just contracts-code-hashes-check
+  ```
+
 - [ ] Check out a new git branch branching off from `next`, and check that there are no staged or unstaged changes by running `git status`.
 
 - [ ] Check that the deployer wallet is funded and add it to `cast` with
@@ -109,6 +115,8 @@ A release candidate and a release go through the same cycle. Steps 1 to 5 are re
 - [ ] Bump the `bindings` package version in [`./crates/bindings/Cargo.toml`](./crates/bindings/Cargo.toml) to `A.0.0-rc.N`, where `A` is the last `MAJOR` version number incremented by 1.
 
 - [ ] Regenerate the bindings with `just contracts-gen-bindings`, then run `just bindings-build` and check that the `Cargo.lock` file reflects the version number change.
+
+- [ ] Record the creation code hashes with `just contracts-gen-code-hashes`.
 
 - [ ] Open a pull request into `next` and merge it once green. The deploy is a separate mechanical step afterwards.
 

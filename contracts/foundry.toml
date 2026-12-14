@@ -15,11 +15,12 @@ optimizer_runs = 10_000
 allow_internal_expect_revert = true
 
 # Let scripts and tests read the build artifacts, which `openzeppelin-foundry-upgrades` needs, the implementation
-# artifacts, and the deployment records with the `Cargo.toml` that names their package. Setting `fs_permissions`
-# replaces the implicit artifact access.
+# artifacts with their recorded creation code hashes, and the deployment records with the `Cargo.toml` that names their
+# package. Setting `fs_permissions` replaces the implicit artifact access.
 fs_permissions = [
     { access = "read", path = "out" },
     { access = "read", path = "out-implementation" },
+    { access = "read", path = "creation-code-hashes.json" },
     { access = "read", path = "../crates/bindings/deployments.json" },
     { access = "read", path = "../crates/bindings/Cargo.toml" },
 ]

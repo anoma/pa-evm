@@ -8,6 +8,7 @@ import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
 import {Upgrades} from "openzeppelin-foundry-upgrades-0.4.4/src/Upgrades.sol";
 
 import {ProtocolAdapter} from "../src/ProtocolAdapter.sol";
+import {CreationCodes} from "./libs/CreationCodes.sol";
 import {Parameters} from "./libs/Parameters.sol";
 
 /// @title DeployProtocolAdapterImplementation
@@ -22,7 +23,7 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
 
     /// @notice The artifact of the implementation, which `just contracts-build-implementation` writes.
     /// @dev The compile of `src/ProtocolAdapter.sol` and its imports only, which a verifier reproduces.
-    string public constant IMPLEMENTATION_ARTIFACT = "out-implementation/ProtocolAdapter.sol/ProtocolAdapter.json";
+    string public constant IMPLEMENTATION_ARTIFACT = CreationCodes._PROTOCOL_ADAPTER_ARTIFACT;
 
     /// @notice The initialization data to pass to `upgradeToAndCall` when upgrading a proxy to this implementation: a
     /// call that reverts unless the RISC Zero verifier of the implementation is active.
@@ -78,7 +79,7 @@ contract DeployProtocolAdapterImplementation is SupportedNetworks, Script {
         bytes32 salt = IMPLEMENTATION_SALT;
         constructorData = abi.encode(address(data.router), RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR);
         // The creation code of one fixed artifact precedes its ABI-encoded arguments, so the split is unambiguous.
-        bytes memory initCode = abi.encodePacked(vm.getCode(IMPLEMENTATION_ARTIFACT), constructorData);
+        bytes memory initCode = abi.encodePacked(CreationCodes.protocolAdapter(), constructorData);
 
         implementation = vm.computeCreate2Address({salt: salt, initCodeHash: keccak256(initCode)});
     }
