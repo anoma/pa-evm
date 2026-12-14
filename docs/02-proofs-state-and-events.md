@@ -22,6 +22,8 @@ The commitment tree stores the commitment count, one left sibling for each level
 - The tree calculates the latest root when the root is read, from the left siblings. It calculates the empty subtree roots again, so the stored ones enter no root.
 - After the last action of a transaction that adds commitments, the protocol adapter stores the latest root as a historical root. A mapping only shows whether a root is historical (`isCommitmentTreeRootHistorical`).
 
+A transaction gives one historical root for each consumed resource. For a persistent resource, this root is public and shows that the resource existed when the protocol adapter stored the root.
+
 `commitmentTreeLeftSiblings()` and `commitmentTreeEmptySubtreeRoots()` return the stored values, so that a client can calculate Merkle paths and check the tree.
 
 ## 3. Nullifier set
