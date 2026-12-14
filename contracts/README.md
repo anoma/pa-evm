@@ -99,6 +99,10 @@ slither .
 
 To regenerate the Rust bindings (see the [forge bind](https://getfoundry.sh/forge/reference/bind/) documentation), run `just contracts-gen-bindings` from the repository root. It builds only the files of the contracts that get bindings: with `via_ir`, the set of compiled files changes the bytecode, and a verifier such as Etherscan or Sourcify compiles a contract with its own imports only.
 
+#### Creation Code Hashes
+
+[`creation-code-hashes.json`](./creation-code-hashes.json) records the keccak256 hash of the creation code of the protocol adapter and of the ERC-1967 proxy. The deploy and upgrade scripts revert before they send a transaction if the code in `out-implementation/` has another hash, for example because the source changed or another compiler built it. After a change to the contracts, run `just contracts-gen-code-hashes` from the repository root. CI checks the file with `just contracts-code-hashes-check`.
+
 #### Documentation
 
 Run
@@ -109,40 +113,29 @@ forge doc
 
 #### Deployment
 
-To simulate deployment on sepolia, run
+The scripts deploy and predict the protocol adapter and the ERC-1967 proxy from `out-implementation/`, which `just contracts-build-implementation` writes. The recipes below run this build first. Before a plain `forge script`, run it yourself: a script reverts if the code in `out-implementation/` does not have the recorded hash.
+
+To simulate the deployment of the implementation and a proxy, run
 
 ```sh
-forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
-  --sig "run(bool)" <IS_PRODUCTION> \
-  --rpc-url sepolia
+export IS_PRODUCTION=<true|false>
+just contracts-simulate-proxy <CHAIN>
 ```
 
-Append the
+To deploy them, run
 
-- `--broadcast` flag to deploy on sepolia
-- `--verify` flag for subsequent contract verification (Sourcify by default; set `ETHERSCAN_API_KEY` to also verify on Etherscan)
-- `--slow` flag to add 15 seconds of waiting time between verification attempts
-- `--account <ACCOUNT_NAME>` flag to use a previously imported keystore (see
-  `cast wallet --help` for more info)
+```sh
+just contracts-deploy-proxy <ACCOUNT_NAME> <CHAIN>
+```
+
+`<ACCOUNT_NAME>` is a keystore that you imported with `cast wallet import` (see `cast wallet --help`).
 
 #### Block Explorer Verification
 
-For post-deployment verification on **Sourcify** run
+To verify the implementation and the proxy on Sourcify and Etherscan, set `ETHERSCAN_API_KEY` and run
 
 ```sh
-forge verify-contract \
-   <ADDRESS> \
-   src/ProtocolAdapter.sol:ProtocolAdapter \
-   --chain sepolia \
-   --verifier sourcify
+just contracts-verify-deployment <IMPLEMENTATION_ADDRESS> <PROXY_ADDRESS> <CHAIN>
 ```
 
-For **Etherscan** (requires `ETHERSCAN_API_KEY`) run
-
-```sh
-forge verify-contract \
-   <ADDRESS> \
-   src/ProtocolAdapter.sol:ProtocolAdapter \
-   --chain sepolia \
-   --verifier etherscan
-```
+`just contracts-verify-impl` and `just contracts-verify-proxy` verify one contract. Do not use the `--verify` flag of `forge script`: it looks for the contract in the compile of the script, which can have other code than `out-implementation/`.

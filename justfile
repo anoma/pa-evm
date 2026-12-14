@@ -35,6 +35,13 @@ contracts-clean:
 contracts-build *args:
     cd contracts && forge build {{ args }}
 
+# Build the protocol adapter and the ERC-1967 proxy that the scripts deploy and predict and that the bindings carry
+contracts-build-implementation:
+    # Each contract with its own imports only, as a verifier compiles it: with via_ir, other files in the compile change the bytecode.
+    cd contracts && forge build --force --out out-implementation --cache-path cache-implementation src/ProtocolAdapter.sol
+    cd contracts && forge build --out out-implementation --cache-path cache-implementation \
+        dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol
+
 # Lint contracts: forge lint, then solhint for the rules that forge lint lacks
 contracts-lint:
     cd contracts && forge lint --deny notes
@@ -73,65 +80,60 @@ contracts-fmt-check:
     cd contracts && forge fmt --check
 
 # Run contract tests
-contracts-test *args:
+contracts-test *args: contracts-build-implementation
     cd contracts && forge test --force {{ args }}
 
 # Regenerate Rust bindings from contracts
-contracts-gen-bindings:
-    # Only the files of the contracts in `--select`: with via_ir, the compiled file set changes the bytecode, and a verifier compiles a contract with its own imports only.
+contracts-gen-bindings: contracts-build-implementation
+    # The parameters compile apart from the protocol adapter and the proxy, so that they cannot change their bytecode.
     # `forge bind` builds without bytecode, so it reads these artifacts.
-    cd contracts && forge clean && forge build \
-        src/ProtocolAdapter.sol \
-        src/interfaces/IProtocolAdapter.sol \
-        src/interfaces/ICommitmentTree.sol \
-        src/interfaces/INullifierSet.sol \
-        src/interfaces/ILogicRefDenylist.sol \
-        src/interfaces/IKindTreeRoot.sol \
-        dependencies/@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol \
-        test/DeploymentParameters.sol \
+    cd contracts && forge build --out out-implementation --cache-path cache-implementation test/DeploymentParameters.sol \
         && forge bind \
         --skip-build \
+        --out out-implementation \
+        --cache-path cache-implementation \
         --select '^(ProtocolAdapter|IProtocolAdapter|ICommitmentTree|INullifierSet|ILogicRefDenylist|IKindTreeRoot|ERC1967Proxy|DeploymentParameters)$' \
         --bindings-path ../crates/bindings/src/generated/ \
         --module \
         --overwrite
 
+# Record the creation code hashes of the protocol adapter and the ERC-1967 proxy, which the deploy and upgrade scripts check
+contracts-gen-code-hashes: contracts-build-implementation
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd contracts
+    hash() { cast keccak "$(jq -r '.bytecode.object' "out-implementation/$1.sol/$1.json")"; }
+    jq -n --arg protocolAdapter "$(hash ProtocolAdapter)" --arg proxy "$(hash ERC1967Proxy)" \
+        '{ProtocolAdapter: $protocolAdapter, ERC1967Proxy: $proxy}' > creation-code-hashes.json
+
 # Regenerate the gas report of the contracts that `gas_reports` in foundry.toml lists
-contracts-gen-gas-report:
+contracts-gen-gas-report: contracts-build-implementation
     # Fuzz and invariant tests use other inputs on each run, so the report counts only the `test_` unit tests.
     # `sed` keeps the gas tables of the output.
     cd contracts && forge test --force --gas-report --md --match-test '^test_' | sed -n '/^|/,/^$/p' > ../docs/gas-report.md
 
 # Simulate the implementation deployment (dry-run)
-contracts-simulate-impl chain *args:
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
-    cd contracts && forge script script/DeployProtocolAdapterImplementation.s.sol:DeployProtocolAdapterImplementation \
+contracts-simulate-impl chain *args: contracts-build-implementation
+    cd contracts && forge script --force script/DeployProtocolAdapterImplementation.s.sol:DeployProtocolAdapterImplementation \
         --sig "run()" \
         --rpc-url {{chain}} {{ args }}
 
 # Deploy the implementation shared by the staging and production environments
-contracts-deploy-impl deployer chain *args:
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
-    cd contracts && forge script script/DeployProtocolAdapterImplementation.s.sol:DeployProtocolAdapterImplementation \
+contracts-deploy-impl deployer chain *args: contracts-build-implementation
+    cd contracts && forge script --force script/DeployProtocolAdapterImplementation.s.sol:DeployProtocolAdapterImplementation \
         --sig "run()" \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
 # Simulate the implementation and proxy deployment (dry-run)
-contracts-simulate-proxy chain *args:
+contracts-simulate-proxy chain *args: contracts-build-implementation
     @echo "IS_PRODUCTION: $IS_PRODUCTION"
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
-    cd contracts && forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
+    cd contracts && forge script --force script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
         --sig "run(bool)" $IS_PRODUCTION \
         --rpc-url {{chain}} {{ args }}
 
 # Deploy the protocol adapter implementation and proxy
-contracts-deploy-proxy deployer chain *args:
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
-    cd contracts && forge script script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
+contracts-deploy-proxy deployer chain *args: contracts-build-implementation
+    cd contracts && forge script --force script/DeployProtocolAdapterProxy.s.sol:DeployProtocolAdapterProxy \
         --sig "run(bool)" $IS_PRODUCTION \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
@@ -140,34 +142,26 @@ contracts-test-deployed-upgrade:
     cd contracts && VERIFY_RECORDED_UPGRADES=true forge test --force --match-contract 'ProtocolAdapter(Deployed|Recorded)UpgradeTest'
 
 # Simulate the staging upgrade (dry-run): validates the upgrade and runs it locally as the staging proxy owner
-contracts-simulate-staging-upgrade chain *args: contracts-test-deployed-upgrade
+contracts-simulate-staging-upgrade chain *args: contracts-build-implementation contracts-test-deployed-upgrade
     @echo "IS_PRODUCTION: $IS_PRODUCTION"
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
     cd contracts && forge script script/staging/ExecuteProtocolAdapterUpgrade.s.sol:ExecuteProtocolAdapterUpgrade \
         --sig "run(bool)" $IS_PRODUCTION \
         --rpc-url {{chain}} {{ args }}
 
 # Execute the staging upgrade to the deployed implementation as the proxy owner
-contracts-execute-staging-upgrade deployer chain *args: contracts-test-deployed-upgrade
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
+contracts-execute-staging-upgrade deployer chain *args: contracts-build-implementation contracts-test-deployed-upgrade
     cd contracts && forge script script/staging/ExecuteProtocolAdapterUpgrade.s.sol:ExecuteProtocolAdapterUpgrade \
         --sig "run(bool)" $IS_PRODUCTION \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
 # Simulate the production upgrade proposal (dry-run): simulates the Safe executing the upgrade
-contracts-simulate-production-upgrade-proposal proposer chain *args: contracts-test-deployed-upgrade
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
+contracts-simulate-production-upgrade-proposal proposer chain *args: contracts-build-implementation contracts-test-deployed-upgrade
     cd contracts && forge script script/production/ProposeProtocolAdapterUpgrade.s.sol:ProposeProtocolAdapterUpgrade \
         --sig "run(address)" {{proposer}} \
         --rpc-url {{chain}} {{ args }}
 
 # Propose the production upgrade to the deployed implementation to the owning Safe (proposer = unlocked deployer)
-contracts-propose-production-upgrade deployer proposer chain *args: contracts-test-deployed-upgrade
-    @echo "Cleaning contracts to ensure reproducible build..."
-    @just contracts-clean
+contracts-propose-production-upgrade deployer proposer chain *args: contracts-build-implementation contracts-test-deployed-upgrade
     cd contracts && forge script script/production/ProposeProtocolAdapterUpgrade.s.sol:ProposeProtocolAdapterUpgrade \
         --sig "run(address)" {{proposer}} \
         --broadcast --rpc-url {{chain}} --account {{deployer}} {{ args }}
@@ -336,6 +330,10 @@ bindings-test *args:
 bindings-check: contracts-gen-bindings
     git diff --exit-code crates/bindings/src/generated/
 
+# Check the creation code hashes are up-to-date
+contracts-code-hashes-check: contracts-gen-code-hashes
+    git diff --exit-code contracts/creation-code-hashes.json
+
 # Check the gas report is up-to-date
 contracts-gas-report-check: contracts-gen-gas-report
     git diff --exit-code docs/gas-report.md
@@ -439,5 +437,7 @@ all-check:
     @just all-lint
     @echo "==> Checking bindings are up-to-date..."
     @just bindings-check
+    @echo "==> Checking the creation code hashes are up-to-date..."
+    @just contracts-code-hashes-check
     @echo "==> Checking the gas report is up-to-date..."
     @just contracts-gas-report-check
