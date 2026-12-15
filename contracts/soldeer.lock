@@ -30,10 +30,10 @@ integrity = "9822a2d44c9b6f6f71ed7b1171a5911cb3d2fe9dac4b7ceb9ceba590f891c06e"
 
 [[dependencies]]
 name = "anoma-risc0-deployments"
-version = "2.0.1"
-url = "https://soldeer-revisions.s3.amazonaws.com/anoma-risc0-deployments/2_0_1_18-11-2026_19:09:17_contracts.zip"
-checksum = "c9c4883509a6e85ab69411aeca0245473a056bace995da66318fdfad1688fddc"
-integrity = "dfc120e9e300020f26961aa203aaf2d4cd3fd95fa0f48c768ca8c01b4989f8fc"
+version = "3.0.0"
+url = "https://soldeer-revisions.s3.amazonaws.com/anoma-risc0-deployments/3_0_0_16-12-2026_09:08:34_contracts.zip"
+checksum = "941d6c5442f65d05e850aeabbad47333a06020a45610f009f34794c37fe43f28"
+integrity = "f560a3f00b781222fce43eaa2615a629ac66b12d038f4df698cf52042e22fca6"
 
 [[dependencies]]
 name = "elliptic-curve-solidity"
@@ -57,9 +57,9 @@ integrity = "ef14beca5f0adf272402e1dfae3dfecd8156550d9d129484c32f358bf14eff95"
 
 [[dependencies]]
 name = "risc0-risc0-ethereum"
-version = "3.1.0"
+version = "3.2.0"
 git = "https://github.com/risc0/risc0-ethereum.git"
-rev = "ff30da77ba4afdd496290ebebedb205348b15d83"
+rev = "bc57ee1bb953b5ac15518bd0b9dc251290d7c584"
 
 [[dependencies]]
 name = "safe-smart-account"
