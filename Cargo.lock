@@ -1142,9 +1142,9 @@ dependencies = [
 
 [[package]]
 name = "anoma-rm-core"
-version = "2.0.0"
+version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac55c1b20e55b1163c29f21594f480942762150642db5108d2f0b7537683cbf5"
+checksum = "e405ff7defb1ddca1031338707935ae179bfa303c08c4d485cfa41c51ce966aa"
 dependencies = [
  "bincode",
  "bytemuck",
@@ -1156,9 +1156,9 @@ dependencies = [
 
 [[package]]
 name = "anoma-rm-risc0"
-version = "2.0.0"
+version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d2b30ad12c15dcb29ad1b74d0f7944e59b3a5e856cb4711f78f3ef0accd9f29"
+checksum = "77ac8d29f716c2d0979a0e5adf188f87868088678c6854b742a104630876f083"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",

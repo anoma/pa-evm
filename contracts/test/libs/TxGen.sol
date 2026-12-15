@@ -212,7 +212,24 @@ library TxGen {
     }
 
     function transactionId(IProtocolAdapter.Transaction memory txn) internal pure returns (bytes32 id) {
-        id = DeltaProof.computeVerifyingKey(_actionTreeRoots(txn.actions));
+        id = DeltaProof.computeMessageHash({
+            actionTreeRoots: actionTreeRoots(txn), transactionDelta: transactionDelta(txn)
+        });
+    }
+
+    function actionTreeRoots(IProtocolAdapter.Transaction memory txn) internal pure returns (bytes32[] memory roots) {
+        roots = _actionTreeRoots(txn.actions);
+    }
+
+    function transactionDelta(IProtocolAdapter.Transaction memory txn)
+        internal
+        pure
+        returns (IProtocolAdapter.Delta memory delta)
+    {
+        delta = DeltaProof.zero();
+        for (uint256 i = 0; i < txn.actions.length; ++i) {
+            delta = DeltaProof.add(delta, txn.actions[i].unitDelta);
+        }
     }
 
     function collectNullifiers(IProtocolAdapter.Transaction memory txn)
@@ -311,7 +328,7 @@ library TxGen {
                 vm,
                 DeltaGen.ProofInputs({
                     summedValueCommitmentRandomness: _summedValueCommitmentRandomness(actions),
-                    verifyingKey: DeltaProof.computeVerifyingKey(_actionTreeRoots(actions))
+                    actionTreeRoots: _actionTreeRoots(actions)
                 })
             );
         }
