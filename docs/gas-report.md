@@ -1,15 +1,15 @@
-| dependencies/anoma-pa-evm-2.0.1/src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
+| dependencies/anoma-pa-evm-2.0.2/src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
 |----------------------------------------------------------------------------------|-----------------|--------|--------|--------|---------|
 | Deployment Cost                                                                  | Deployment Size |        |        |        |         |
-|                                                                          3348113 |           15938 |        |        |        |         |
+|                                                                          3347424 |           15735 |        |        |        |         |
 |                                                                                  |                 |        |        |        |         |
 | Function Name                                                                    | Min             | Avg    | Median | Max    | # Calls |
-| UPGRADE_INTERFACE_VERSION                                                        |             862 |    862 |    862 |    862 |       1 |
-| commitmentCount                                                                  |            2743 |   2743 |   2743 |   2743 |       1 |
+| UPGRADE_INTERFACE_VERSION                                                        |             840 |    840 |    840 |    840 |       1 |
+| commitmentCount                                                                  |            2721 |   2721 |   2721 |   2721 |       1 |
 | denyLogicRefs                                                                    |           26982 |  26982 |  26982 |  26982 |       1 |
-| execute                                                                          |          195642 | 195642 | 195642 | 195642 |       1 |
-| initialize                                                                       |          152920 | 152920 | 152920 | 152920 |       1 |
-| latestCommitmentTreeRoot                                                         |            8052 |   8052 |   8052 |   8052 |       1 |
+| execute                                                                          |          195893 | 195893 | 195893 | 195893 |       1 |
+| initialize                                                                       |          152922 | 152922 | 152922 | 152922 |       1 |
+| latestCommitmentTreeRoot                                                         |            8003 |   8003 |   8003 |   8003 |       1 |
 | pause                                                                            |           26194 |  26194 |  26194 |  26194 |       1 |
 | setKindTreeRoot                                                                  |            9073 |   9073 |   9073 |   9073 |       1 |
 | upgradeToAndCall                                                                 |           10875 |  10875 |  10875 |  10875 |       1 |
