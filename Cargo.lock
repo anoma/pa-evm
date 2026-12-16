@@ -1111,9 +1111,9 @@ dependencies = [
 
 [[package]]
 name = "anoma-pa-testkit"
-version = "1.0.0"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bebaaa13107a6e03aa5e7ce96f4223ad70e37f5f8f2582e718f0c0c6f4c62b0c"
+checksum = "f22465502500f84261fbd98660f371b33c466bcef739df21dafc94ce6ca5cc82"
 dependencies = [
  "anoma-rm-risc0",
  "anoma-rm-risc0-gadgets",
@@ -1179,9 +1179,9 @@ dependencies = [
 
 [[package]]
 name = "anoma-rm-risc0-gadgets"
-version = "2.0.0"
+version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3886bcc597fc7ab457f9adb824577c89a41170821071781208bc525141440f1e"
+checksum = "34d4e9b229efc853831ebfdd7226a558a0d440d785c55033f3061a28eb5f37b1"
 dependencies = [
  "aes-gcm",
  "alloy-primitives",
