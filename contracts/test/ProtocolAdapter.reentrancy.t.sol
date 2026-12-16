@@ -5,12 +5,12 @@ import {UUPSUpgradeable} from "@openzeppelin-contracts-5.7.0/proxy/utils/UUPSUpg
 import {Address} from "@openzeppelin-contracts-5.7.0/utils/Address.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin-contracts-5.7.0/utils/ReentrancyGuardTransient.sol";
 import {ForwarderExample} from "anoma-forwarder-bases-3.1.1/test/examples/ForwarderExample.sol";
-import {DeployRiscZeroContractsMock} from "anoma-risc0-deployments-2.0.1/test/script/DeployRiscZeroContractsMock.s.sol";
+import {DeployRiscZeroContractsMock} from "anoma-risc0-deployments-3.0.0/test/script/DeployRiscZeroContractsMock.s.sol";
 import {Vm} from "forge-std-1.17.0/src/Test.sol";
 import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
 import {Upgrades} from "openzeppelin-foundry-upgrades-0.4.4/src/Upgrades.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
-import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/test/RiscZeroMockVerifier.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
+import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/test/RiscZeroMockVerifier.sol";
 import {Enum} from "safe-smart-account-1.5.0/contracts/libraries/Enum.sol";
 import {Safe as SafeSmartAccount} from "safe-smart-account-1.5.0/contracts/Safe.sol";
 

@@ -17,7 +17,7 @@
 | src/ProtocolAdapter.sol:ProtocolAdapter Contract |                 |        |        |        |         |
 |--------------------------------------------------|-----------------|--------|--------|--------|---------|
 | Deployment Cost                                  | Deployment Size |        |        |        |         |
-|                                          3278685 |           15417 |        |        |        |         |
+|                                          3295779 |           15496 |        |        |        |         |
 |                                                  |                 |        |        |        |         |
 | Function Name                                    | Min             | Avg    | Median | Max    | # Calls |
 | EMPTY_KIND_TREE_ROOT                             |             307 |    307 |    307 |    307 |      10 |
@@ -27,7 +27,7 @@
 | VERSION                                          |            1077 |   1077 |   1077 |   1077 |       2 |
 | commitmentCount                                  |            2721 |   2721 |   2721 |   2721 |       6 |
 | denyLogicRefs                                    |             434 |  29455 |  28122 |  53410 |      12 |
-| execute                                          |             684 | 163882 | 183633 | 420665 |      54 |
+| execute                                          |             684 | 164084 | 183624 | 421121 |      54 |
 | getImplementation                                |             639 |   1039 |    639 |   2639 |       5 |
 | getKindTreeRoot                                  |            2853 |   2853 |   2853 |   2853 |       5 |
 | initialize                                       |            3054 | 150682 | 152922 | 152922 |     125 |

@@ -86,9 +86,9 @@ interface IProtocolAdapter {
     }
 
     /// @notice Emitted when a transaction is executed.
-    /// @param transactionId The Keccak-256 hash of the concatenated action tree roots — the message the delta proof
-    /// signs, unique among the transactions that this protocol adapter executes, and known to the sender before
-    /// submission.
+    /// @param transactionId The hash that the delta proof signs: the Keccak-256 hash of one byte string, the action
+    /// tree roots as ordered in the transaction, then the x and the y coordinate of the transaction delta. It is unique
+    /// among the transactions that this protocol adapter executes, and known to the sender before submission.
     event TransactionExecuted(bytes32 indexed transactionId);
 
     /// @notice Emitted when an action is executed.

@@ -10,7 +10,7 @@ import {PausableUpgradeable} from "@openzeppelin-contracts-upgradeable-5.7.0/uti
 import {IForwarder} from "anoma-forwarder-bases-3.1.1/src/interfaces/IForwarder.sol";
 import {IImplementation} from "anoma-forwarder-bases-3.1.1/src/interfaces/IImplementation.sol";
 import {IVersion} from "anoma-forwarder-bases-3.1.1/src/interfaces/IVersion.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
 
 import {IProtocolAdapter} from "./interfaces/IProtocolAdapter.sol";
 import {DeltaProof} from "./libs/DeltaProof.sol";
@@ -378,17 +378,15 @@ contract ProtocolAdapter is
     /// @param transaction The transaction to verify the proofs for.
     /// @param actionTreeRoots The action tree roots as ordered in the transaction.
     /// @param transactionDelta The transaction delta obtained from summing the action deltas.
-    /// @return transactionId The delta verifying key doubling as the transaction ID.
+    /// @return transactionId The hash that the delta proof signs, which doubles as the transaction ID.
     function _verifyGlobalProofs(
         Transaction calldata transaction,
         bytes32[] memory actionTreeRoots,
         Delta memory transactionDelta
     ) internal view returns (bytes32 transactionId) {
-        // The delta proof signs the Keccak-256 hash of the concatenated action tree roots.
-        transactionId = DeltaProof.computeVerifyingKey(actionTreeRoots);
-
         // Check the delta proof.
-        transaction.deltaProof.verify({instance: transactionDelta, verifyingKey: transactionId});
+        transactionId =
+            transaction.deltaProof.verify({transactionDelta: transactionDelta, actionTreeRoots: actionTreeRoots});
 
         // Reconstruct the aggregation journal from the injected compliance circuit verifying key and the kind tree
         // root the transaction carries.

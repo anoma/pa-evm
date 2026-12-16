@@ -4,6 +4,7 @@ pragma solidity ^0.8.30;
 import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
 
 import {IProtocolAdapter} from "../../src/interfaces/IProtocolAdapter.sol";
+import {DeltaProof} from "../../src/libs/DeltaProof.sol";
 
 library DeltaGen {
     using DeltaGen for uint256;
@@ -23,10 +24,10 @@ library DeltaGen {
     /// @notice The inputs needed to mock a delta proof.
     /// @param summedValueCommitmentRandomness The sum of per-resource value commitment randomnesses modulo
     /// `SECP256K1_ORDER`, used as the ECDSA signing scalar and required to match the summed delta instance.
-    /// @param verifyingKey The Keccak-256 hash of the action tags being committed to; the ECDSA signing message.
+    /// @param actionTreeRoots The action tree roots. The proof signs them together with the delta.
     struct ProofInputs {
         uint256 summedValueCommitmentRandomness;
-        bytes32 verifyingKey;
+        bytes32[] actionTreeRoots;
     }
 
     /// @notice The order of the secp256k1 group, used as the modulus for all scalar arithmetic in the delta scheme.
@@ -79,21 +80,27 @@ library DeltaGen {
         instance = IProtocolAdapter.Delta({x: wallet.publicKeyX, y: wallet.publicKeyY});
     }
 
-    /// @notice Mocks a delta proof by signing the verifying key with the value commitment randomness via ECDSA on
-    /// secp256k1.
+    /// @notice Mocks a delta proof by signing the action tree roots and the delta with the value commitment randomness
+    /// via ECDSA on secp256k1. The delta is the public key of the randomness, as for a balanced transaction.
     /// @param vm The Forge VM interface.
     /// @param inputs The delta proof inputs.
     /// @return proof The ECDSA signature `r || s || v`, as expected by `ECDSA.recover`.
-    /// @dev The signature is the proof: a verifier recovers a public key from `(verifyingKey, signature)` and checks
+    /// @dev The signature is the proof: a verifier recovers a public key from `(messageHash, signature)` and checks
     /// it matches the address derived from the delta instance.
     function generateProof(VmSafe vm, ProofInputs memory inputs) internal returns (bytes memory proof) {
         // Reduce and reject zero so the cheatcode is given a valid private key.
         inputs.summedValueCommitmentRandomness =
             checkedValueCommitmentRandomness(inputs.summedValueCommitmentRandomness);
 
-        // The wallet's private key is the summed randomness; signing the verifying key produces the proof.
+        // The wallet's private key is the summed randomness, and its public key is the delta that the proof signs.
         VmSafe.Wallet memory wallet = vm.createWallet(inputs.summedValueCommitmentRandomness);
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(wallet, inputs.verifyingKey);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(
+            wallet,
+            DeltaProof.computeMessageHash({
+                actionTreeRoots: inputs.actionTreeRoots,
+                transactionDelta: IProtocolAdapter.Delta({x: wallet.publicKeyX, y: wallet.publicKeyY})
+            })
+        );
 
         proof = abi.encodePacked(r, s, v);
     }
