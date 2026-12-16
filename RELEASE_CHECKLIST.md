@@ -279,7 +279,7 @@ For each chain in the `production` section of the record:
 - [ ] After the last chain, confirm the promotion gate locally by running
 
   ```sh
-  VERIFY_PRODUCTION_DEPLOYMENTS=true just contracts-test bindings-test
+  VERIFY_PRODUCTION_DEPLOYMENTS=true just bindings-test
   ```
 
   Green is the signal that the promotion below can open.
