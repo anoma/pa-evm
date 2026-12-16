@@ -3,6 +3,7 @@ pragma solidity ^0.8.30;
 
 import {UUPSUpgradeable} from "@openzeppelin-contracts-5.7.0/proxy/utils/UUPSUpgradeable.sol";
 
+import {ProtocolAdapter} from "../../src/ProtocolAdapter.sol";
 import {DeployProtocolAdapterImplementation} from "../DeployProtocolAdapterImplementation.s.sol";
 import {ProductionScript} from "./ProductionScript.s.sol";
 
@@ -18,8 +19,8 @@ contract ProposeProtocolAdapterUpgrade is ProductionScript {
     /// @param proposer The Safe owner or delegate proposing the transaction.
     function run(address proposer) public {
         DeployProtocolAdapterImplementation implementationDeployScript = new DeployProtocolAdapterImplementation();
-        address implementation = implementationDeployScript.deployed({isProduction: true});
-        implementationDeployScript.requireActiveRiscZeroVerifier(implementation);
+        address implementation = implementationDeployScript.deployed();
+        ProtocolAdapter(implementation).requireActiveRiscZeroVerifier();
 
         _propose({
             callData: abi.encodeCall(

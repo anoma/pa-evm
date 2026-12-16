@@ -70,7 +70,7 @@ impl Environment {
         let pa = protocol_adapter(pa_address, provider.clone());
 
         // The fixtures prove against the empty kind tree, which the adapter accepts whatever kind tree root it stores.
-        let protocol_adapter = ProtocolAdapter::new(pa, &anvil).await?;
+        let protocol_adapter = ProtocolAdapter::new(pa).await?;
 
         let prover = QueueProver::new(&config.queue_base_url, &config.queue_auth_token)
             .context("failed to build queue prover")?;

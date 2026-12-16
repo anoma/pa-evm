@@ -86,9 +86,9 @@ interface IProtocolAdapter {
     }
 
     /// @notice Emitted when a transaction is executed.
-    /// @param transactionId The Keccak-256 hash of the concatenated action tree roots — the message the delta proof
-    /// signs, unique among the transactions that this protocol adapter executes, and known to the sender before
-    /// submission.
+    /// @param transactionId The hash that the delta proof signs: the Keccak-256 hash of one byte string, the action
+    /// tree roots as ordered in the transaction, then the x and the y coordinate of the transaction delta. It is unique
+    /// among the transactions that this protocol adapter executes, and known to the sender before submission.
     event TransactionExecuted(bytes32 indexed transactionId);
 
     /// @notice Emitted when an action is executed.
@@ -137,7 +137,7 @@ interface IProtocolAdapter {
     event ApplicationPayload(bytes32 indexed tag, uint256 index, bytes blob);
 
     /// @notice Executes a transaction by adding the commitments and nullifiers to the commitment tree and nullifier
-    /// set, respectively. Only the two allowed callers can execute a transaction.
+    /// set, respectively.
     /// @param transaction The transaction to execute.
     function execute(Transaction calldata transaction) external;
 
@@ -164,12 +164,4 @@ interface IProtocolAdapter {
     /// @notice The RISC Zero verifier selector associated with the protocol adapter.
     /// @return verifierSelector The RISC Zero verifier selector.
     function RISC_ZERO_VERIFIER_SELECTOR() external view returns (bytes4 verifierSelector);
-
-    /// @notice The first of the two accounts that can call `execute`.
-    /// @return allowedCaller The first allowed caller.
-    function ALLOWED_CALLER_1() external view returns (address allowedCaller);
-
-    /// @notice The second of the two accounts that can call `execute`.
-    /// @return allowedCaller The second allowed caller.
-    function ALLOWED_CALLER_2() external view returns (address allowedCaller);
 }

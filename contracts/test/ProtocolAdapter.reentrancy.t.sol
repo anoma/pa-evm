@@ -5,12 +5,12 @@ import {UUPSUpgradeable} from "@openzeppelin-contracts-5.7.0/proxy/utils/UUPSUpg
 import {Address} from "@openzeppelin-contracts-5.7.0/utils/Address.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin-contracts-5.7.0/utils/ReentrancyGuardTransient.sol";
 import {ForwarderExample} from "anoma-forwarder-bases-3.1.1/test/examples/ForwarderExample.sol";
-import {DeployRiscZeroContractsMock} from "anoma-risc0-deployments-2.0.1/test/script/DeployRiscZeroContractsMock.s.sol";
+import {DeployRiscZeroContractsMock} from "anoma-risc0-deployments-3.0.0/test/script/DeployRiscZeroContractsMock.s.sol";
 import {Vm} from "forge-std-1.17.0/src/Test.sol";
 import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
 import {Upgrades} from "openzeppelin-foundry-upgrades-0.4.4/src/Upgrades.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
-import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/test/RiscZeroMockVerifier.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
+import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/test/RiscZeroMockVerifier.sol";
 import {Enum} from "safe-smart-account-1.5.0/contracts/libraries/Enum.sol";
 import {Safe as SafeSmartAccount} from "safe-smart-account-1.5.0/contracts/Safe.sol";
 
@@ -30,7 +30,6 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
     RiscZeroVerifierRouter internal _router;
     RiscZeroMockVerifier internal _mockVerifier;
     ProtocolAdapter internal _mockPa;
-    address internal _caller;
     SafeSmartAccount internal _safe;
     uint256 internal _signerKey;
     address internal _fwd;
@@ -43,9 +42,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
         _safe = SafeSmartAccount(payable(_deploySafe(signer)));
 
         Options memory opts;
-        opts.constructorData = abi.encode(
-            _router, _mockVerifier.SELECTOR(), makeAddr("first allowed caller"), makeAddr("second allowed caller")
-        );
+        opts.constructorData = abi.encode(_router, _mockVerifier.SELECTOR());
 
         _mockPa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -54,7 +51,6 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
                 opts
             )
         );
-        _caller = _mockPa.ALLOWED_CALLER_1();
 
         _fwd = address(new ForwarderExample({protocolAdapter: address(_mockPa), logicRef: _CARRIER_LOGIC_REF}));
     }
@@ -99,14 +95,7 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
     function test_execute_reverts_if_a_forwarder_call_executes_a_safe_transaction_that_upgrades_the_protocol_adapter()
         public
     {
-        address newImplementation = address(
-            new ProtocolAdapter(
-                address(_router),
-                _mockVerifier.SELECTOR(),
-                makeAddr("first allowed caller"),
-                makeAddr("second allowed caller")
-            )
-        );
+        address newImplementation = address(new ProtocolAdapter(address(_router), _mockVerifier.SELECTOR()));
 
         _expectExecuteToRevertOnSafeTransaction(
             _execTransactionCall(abi.encodeCall(UUPSUpgradeable.upgradeToAndCall, (newImplementation, bytes(""))))
@@ -158,7 +147,6 @@ contract ProtocolAdapterReentrancyTest is SafeFixture {
             vm.transaction({mockVerifier: _mockVerifier, actionResources: TxGen.oneAction(resources)});
 
         vm.expectRevert(ReentrancyGuardTransient.ReentrancyGuardReentrantCall.selector, address(_mockPa));
-        vm.prank(_caller);
         _mockPa.execute(txn);
     }
 

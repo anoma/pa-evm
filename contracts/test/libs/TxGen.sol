@@ -2,7 +2,7 @@
 pragma solidity ^0.8.30;
 
 import {VmSafe} from "forge-std-1.17.0/src/Vm.sol";
-import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/test/RiscZeroMockVerifier.sol";
+import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/test/RiscZeroMockVerifier.sol";
 
 import {IProtocolAdapter} from "../../src/interfaces/IProtocolAdapter.sol";
 import {DeltaProof} from "../../src/libs/DeltaProof.sol";
@@ -212,7 +212,24 @@ library TxGen {
     }
 
     function transactionId(IProtocolAdapter.Transaction memory txn) internal pure returns (bytes32 id) {
-        id = DeltaProof.computeVerifyingKey(_actionTreeRoots(txn.actions));
+        id = DeltaProof.computeMessageHash({
+            actionTreeRoots: actionTreeRoots(txn), transactionDelta: transactionDelta(txn)
+        });
+    }
+
+    function actionTreeRoots(IProtocolAdapter.Transaction memory txn) internal pure returns (bytes32[] memory roots) {
+        roots = _actionTreeRoots(txn.actions);
+    }
+
+    function transactionDelta(IProtocolAdapter.Transaction memory txn)
+        internal
+        pure
+        returns (IProtocolAdapter.Delta memory delta)
+    {
+        delta = DeltaProof.zero();
+        for (uint256 i = 0; i < txn.actions.length; ++i) {
+            delta = DeltaProof.add(delta, txn.actions[i].unitDelta);
+        }
     }
 
     function collectNullifiers(IProtocolAdapter.Transaction memory txn)
@@ -311,7 +328,7 @@ library TxGen {
                 vm,
                 DeltaGen.ProofInputs({
                     summedValueCommitmentRandomness: _summedValueCommitmentRandomness(actions),
-                    verifyingKey: DeltaProof.computeVerifyingKey(_actionTreeRoots(actions))
+                    actionTreeRoots: _actionTreeRoots(actions)
                 })
             );
         }

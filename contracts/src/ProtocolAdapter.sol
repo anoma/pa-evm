@@ -10,7 +10,7 @@ import {PausableUpgradeable} from "@openzeppelin-contracts-upgradeable-5.7.0/uti
 import {IForwarder} from "anoma-forwarder-bases-3.1.1/src/interfaces/IForwarder.sol";
 import {IImplementation} from "anoma-forwarder-bases-3.1.1/src/interfaces/IImplementation.sol";
 import {IVersion} from "anoma-forwarder-bases-3.1.1/src/interfaces/IVersion.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
 
 import {IProtocolAdapter} from "./interfaces/IProtocolAdapter.sol";
 import {DeltaProof} from "./libs/DeltaProof.sol";
@@ -42,7 +42,7 @@ contract ProtocolAdapter is
     using DeltaProof for Delta;
 
     /// @inheritdoc IVersion
-    string public constant override VERSION = "2.0.1";
+    string public constant override VERSION = "2.0.2";
 
     /// @inheritdoc IProtocolAdapter
     /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
@@ -52,26 +52,11 @@ contract ProtocolAdapter is
     /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
     bytes4 public immutable override RISC_ZERO_VERIFIER_SELECTOR;
 
-    /// @inheritdoc IProtocolAdapter
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable override ALLOWED_CALLER_1;
-
-    /// @inheritdoc IProtocolAdapter
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable override ALLOWED_CALLER_2;
-
     /// @notice Thrown if the constructor gets the zero address as the RISC Zero verifier router.
     error ZeroRiscZeroVerifierRouterNotAllowed();
 
     /// @notice Thrown if the constructor gets zero as the RISC Zero verifier selector.
     error ZeroRiscZeroVerifierSelectorNotAllowed();
-
-    /// @notice Thrown if the constructor gets the zero address as an allowed caller.
-    error ZeroAllowedCallerNotAllowed();
-
-    /// @notice Thrown if the caller of `execute` is not one of the two allowed callers.
-    /// @param caller The caller of `execute`.
-    error CallerNotAllowed(address caller);
 
     /// @notice Thrown if a transaction has no actions.
     error EmptyTransactionNotAllowed();
@@ -92,23 +77,13 @@ contract ProtocolAdapter is
     /// @notice The constructor disabling the initializers on the implementation contract.
     /// @param riscZeroVerifierRouter The RISC Zero verifier router contract address.
     /// @param riscZeroVerifierSelector The RISC Zero verifier selector this protocol adapter is associated with.
-    /// @param allowedCaller1 The first account that can call `execute`.
-    /// @param allowedCaller2 The second account that can call `execute`.
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor(
-        address riscZeroVerifierRouter,
-        bytes4 riscZeroVerifierSelector,
-        address allowedCaller1,
-        address allowedCaller2
-    ) {
+    constructor(address riscZeroVerifierRouter, bytes4 riscZeroVerifierSelector) {
         require(riscZeroVerifierRouter != address(0), ZeroRiscZeroVerifierRouterNotAllowed());
         require(riscZeroVerifierSelector != bytes4(0), ZeroRiscZeroVerifierSelectorNotAllowed());
-        require(allowedCaller1 != address(0) && allowedCaller2 != address(0), ZeroAllowedCallerNotAllowed());
 
         RISC_ZERO_VERIFIER_ROUTER = riscZeroVerifierRouter;
         RISC_ZERO_VERIFIER_SELECTOR = riscZeroVerifierSelector;
-        ALLOWED_CALLER_1 = allowedCaller1;
-        ALLOWED_CALLER_2 = allowedCaller2;
 
         _disableInitializers();
     }
@@ -130,8 +105,6 @@ contract ProtocolAdapter is
     // slither-disable-start reentrancy-no-eth,reentrancy-benign
     /// @inheritdoc IProtocolAdapter
     function execute(Transaction calldata transaction) external override nonReentrant whenNotPaused {
-        require(msg.sender == ALLOWED_CALLER_1 || msg.sender == ALLOWED_CALLER_2, CallerNotAllowed(msg.sender));
-
         uint256 actionCount = transaction.actions.length;
 
         // Reject the empty transaction so that the delta and aggregation proofs are verified unconditionally.
@@ -204,6 +177,13 @@ contract ProtocolAdapter is
                 address(RiscZeroVerifierRouter(RISC_ZERO_VERIFIER_ROUTER).getVerifier(RISC_ZERO_VERIFIER_SELECTOR))
             )
             .paused();
+    }
+
+    /// @notice Reverts unless the RISC Zero verifier router has a verifier for the selector of the protocol adapter
+    /// and this verifier is not paused.
+    /// @dev The router reverts with `SelectorUnknown` or `SelectorRemoved` if it has no verifier for the selector.
+    function requireActiveRiscZeroVerifier( /* solhint-disable-line comprehensive-interface */ ) public view {
+        require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
     }
 
     /// @notice Processes an action by
@@ -376,8 +356,7 @@ contract ProtocolAdapter is
         __LogicRefDenylist_init();
         __KindTreeRoot_init();
 
-        // Sanity check that the verifier is not paused already.
-        require(!riscZeroVerifierPaused(), RiscZeroVerifierPaused());
+        requireActiveRiscZeroVerifier();
     }
 
     /// @notice Allows only the owner to upgrade the proxy.
@@ -399,17 +378,15 @@ contract ProtocolAdapter is
     /// @param transaction The transaction to verify the proofs for.
     /// @param actionTreeRoots The action tree roots as ordered in the transaction.
     /// @param transactionDelta The transaction delta obtained from summing the action deltas.
-    /// @return transactionId The delta verifying key doubling as the transaction ID.
+    /// @return transactionId The hash that the delta proof signs, which doubles as the transaction ID.
     function _verifyGlobalProofs(
         Transaction calldata transaction,
         bytes32[] memory actionTreeRoots,
         Delta memory transactionDelta
     ) internal view returns (bytes32 transactionId) {
-        // The delta proof signs the Keccak-256 hash of the concatenated action tree roots.
-        transactionId = DeltaProof.computeVerifyingKey(actionTreeRoots);
-
         // Check the delta proof.
-        transaction.deltaProof.verify({instance: transactionDelta, verifyingKey: transactionId});
+        transactionId =
+            transaction.deltaProof.verify({transactionDelta: transactionDelta, actionTreeRoots: actionTreeRoots});
 
         // Reconstruct the aggregation journal from the injected compliance circuit verifying key and the kind tree
         // root the transaction carries.

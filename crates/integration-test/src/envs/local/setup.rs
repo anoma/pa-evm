@@ -21,10 +21,6 @@ use crate::state::pa::insert_pa_address;
 use super::{Environment, ProtocolAdapter};
 use crate::deploy::mock_risc0_bindings::{MOCK_VERIFIER_SELECTOR, deploy_mock_risc0_stack};
 
-/// The accounts that can call `execute` on the local protocol adapter. The
-/// environment sends its transactions from the first.
-const ALLOWED_CALLERS: [Address; 2] = [Address::repeat_byte(0x01), Address::repeat_byte(0x02)];
-
 impl Environment {
     pub async fn setup_bare() -> anyhow::Result<Self> {
         Self::setup(async |_| anyhow::Ok(())).await
@@ -71,13 +67,11 @@ impl Environment {
             builder.finalize()
         };
 
-        let protocol_adapter = ProtocolAdapter::new(pa, &anvil).await?;
-
         Ok(Self {
             anvil,
             state,
             prover: anoma_pa_testkit::prover::LocalProver,
-            protocol_adapter,
+            protocol_adapter: ProtocolAdapter::new(pa).await?,
         })
     }
 }
@@ -100,7 +94,6 @@ async fn deploy_protocol_adapter(
         default_signer,
         *mock_risc0.router.address(),
         FixedBytes::<4>::from(MOCK_VERIFIER_SELECTOR),
-        ALLOWED_CALLERS,
     )
     .await?;
 

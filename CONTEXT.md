@@ -39,7 +39,7 @@ A check that a circuit makes: a proof of the circuit is valid only if the check 
 A check outside the circuits, for example a check that the PA makes on chain.
 
 **Compliance unit / Aggregation proof / Delta proof**:
-Each action has one compliance unit. Its compliance proof shows the **compliance checks**: the in-circuit checks that the action follows the rules of the ARM. The aggregation proof aggregates the compliance proofs and the resource logic proofs of a transaction into one proof, so the PA verifies only the aggregation proof and the delta proof. The delta proof shows that a transaction balances: for each kind base, the consumed and the created quantities are equal.
+Each action has one compliance unit. Its compliance proof shows the **compliance checks**: the in-circuit checks that the action follows the rules of the ARM. The aggregation proof aggregates the compliance proofs and the resource logic proofs of a transaction into one proof, so the PA verifies only the aggregation proof and the delta proof. The delta proof shows that a transaction balances: for each kind base, the consumed and the created quantities are equal. It is a signature over the transaction ID, the hash of the action tree roots and the transaction delta.
 
 **Aggregation journal**:
 The public statement the aggregation proof attests to — the compliance verifying key, the kind tree root, and the transaction's actions. The PA reconstructs it from calldata, injecting the compliance verifying key, and verifies the aggregation proof against its digest.
@@ -71,9 +71,6 @@ The nullifiers of all consumed resources. The PA reverts a transaction with a nu
 **Logic ref denylist**:
 Two lists of logic refs, one for consumed and one for created resources: a transaction reverts if it consumes a resource whose logic ref is on the first list or creates a resource whose logic ref is on the second. The owner _deprecates_ a logic ref once a newer circuit version replaces it: it goes on the list for created resources, and transactions still consume its resources. The owner _denies_ a logic ref when its circuit turns out to be broken: it goes on both lists. No function removes an entry. Say "denied" (not "refused" or "blocked").
 
-**Allowed caller**:
-One of the two accounts that can call `execute`. The PA reverts a transaction of each other caller. The constructor sets the accounts as immutables, so only an upgrade changes them. Each environment has its own two accounts.
-
 **Forwarder**:
 A contract of an application that the PA calls, for example the ERC20 forwarder or the generic call forwarder. Each lives in its own repository.
 
@@ -82,7 +79,7 @@ A call that the PA makes to a forwarder when it processes a resource. The extern
 _Avoid_: forwarder call (identifiers such as `ForwarderCallExecuted` keep it)
 
 **App data / Deletion criterion**:
-The app data of a resource holds four lists of blobs: the resource payload, the discovery payload, the external payload and the application payload. The deletion criterion of a blob is `Never` or `Immediately`. The PA emits each blob with `Never` as an event. Each blob of the external payload is an external call, whatever its deletion criterion.
+The app data of a resource holds four lists of blobs: the resource payload, the discovery payload, the external payload and the application payload. The deletion criterion of a blob is `Never` or `Immediately`. The PA emits each blob with `Never` as an event, so that indexers can read it. Each blob of the external payload is an external call, whatever its deletion criterion.
 
 **ERC20 forwarder**:
 The forwarder of AnomaPay that holds the tokens that back the ERC20 resources. A **wrap** takes tokens from a user and creates ERC20 resources. An **unwrap** consumes ERC20 resources and sends the tokens that back them.
@@ -129,7 +126,7 @@ An ERC20 resource whose label ref names the legacy ERC20 forwarder.
 _Avoid_: transition implementation, migration contract
 
 **Plain implementation**:
-`ProtocolAdapter`, the implementation every chain ends on. Its address is deterministic per chain and environment.
+`ProtocolAdapter`, the implementation every chain ends on. Its address is deterministic per chain.
 
 **Copy-in**:
 Writing the state of the legacy protocol adapter into the proxy: `migrateCommitmentTree` once, then `migrateNullifierSet` per batch. Allowed only while the proxy is paused, and removed by the upgrade to the plain implementation.

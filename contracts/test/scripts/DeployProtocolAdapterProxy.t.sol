@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {ERC1967Proxy} from "@openzeppelin-contracts-5.7.0/proxy/ERC1967/ERC1967Proxy.sol";
-
 import {DeployProtocolAdapterProxy} from "../../script/DeployProtocolAdapterProxy.s.sol";
 import {DeploymentsJson} from "../../script/libs/DeploymentsJson.sol";
 import {RecordedDeployments} from "../../script/libs/RecordedDeployments.sol";
@@ -25,7 +23,7 @@ contract DeployProtocolAdapterProxyTest is RiscZeroRouterFixture {
         _expectDeployment({isProduction: true});
     }
 
-    function test_run_deploys_distinct_proxies_and_implementations_per_environment() public {
+    function test_run_deploys_distinct_proxies_sharing_the_implementation() public {
         _deployRiscZeroRouter();
 
         DeployProtocolAdapterProxyMock script = new DeployProtocolAdapterProxyMock();
@@ -33,9 +31,7 @@ contract DeployProtocolAdapterProxyTest is RiscZeroRouterFixture {
         (address productionProxy, address productionImplementation,,) = script.run({isProduction: true});
 
         assertNotEq(stagingProxy, productionProxy, "staging and production proxy addresses are equal");
-        assertNotEq(
-            stagingImplementation, productionImplementation, "staging and production implementation addresses are equal"
-        );
+        assertEq(stagingImplementation, productionImplementation, "staging and production implementations differ");
     }
 
     function test_run_reverts_if_the_chain_has_a_recorded_staging_deployment() public {
@@ -87,7 +83,7 @@ contract DeployProtocolAdapterProxyTest is RiscZeroRouterFixture {
             isProduction ? script.PROXY_SALT_PRODUCTION() : script.PROXY_SALT_STAGING(),
             keccak256(
                 abi.encodePacked(
-                    type(ERC1967Proxy).creationCode,
+                    vm.getCode(script.PROXY_ARTIFACT()),
                     abi.encode(implementation, abi.encodeCall(ProtocolAdapter.initialize, (owner)))
                 )
             )

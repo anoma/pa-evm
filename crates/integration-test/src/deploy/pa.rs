@@ -23,21 +23,16 @@ where
 }
 
 /// Deploys the implementation, returning its address. It is uninitializable by
-/// construction and only usable as a proxy's delegation target. Only the
-/// `allowed_callers` can call `execute` on it.
+/// construction and only usable as a proxy's delegation target.
 pub async fn deploy_implementation(
     provider: &DynProvider,
     risc_zero_verifier_router: Address,
     risc_zero_verifier_selector: FixedBytes<4>,
-    allowed_callers: [Address; 2],
 ) -> anyhow::Result<Address> {
-    let [allowed_caller_1, allowed_caller_2] = allowed_callers;
     let implementation = ProtocolAdapter::deploy(
         provider.clone(),
         risc_zero_verifier_router,
         risc_zero_verifier_selector,
-        allowed_caller_1,
-        allowed_caller_2,
     )
     .await
     .context("failed to deploy the protocol adapter implementation")?;

@@ -62,6 +62,12 @@ These apply to all three cases and are done once per session.
   just bindings-check
   ```
 
+- [ ] Check that the creation code hashes are up-to-date with
+
+  ```sh
+  just contracts-code-hashes-check
+  ```
+
 - [ ] Check out a new git branch branching off from `next`, and check that there are no staged or unstaged changes by running `git status`.
 
 - [ ] Check that the deployer wallet is funded and add it to `cast` with
@@ -90,7 +96,7 @@ These apply to all three cases and are done once per session.
   export ETHERSCAN_API_KEY=<KEY>
   ```
 
-- [ ] Select the environment. `IS_PRODUCTION` picks the allowed callers of the implementation in [`DeployProtocolAdapterImplementation.s.sol`](./contracts/script/DeployProtocolAdapterImplementation.s.sol), and the CREATE2 salt and the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). It is deliberately kept out of `contracts/.env` so that it is a conscious choice per session.
+- [ ] Select the environment. `IS_PRODUCTION` picks the CREATE2 salt and the proxy owner in [`DeployProtocolAdapterProxy.s.sol`](./contracts/script/DeployProtocolAdapterProxy.s.sol). It is deliberately kept out of `contracts/.env` so that it is a conscious choice per session.
 
   ```sh
   export IS_PRODUCTION=false
@@ -109,6 +115,8 @@ A release candidate and a release go through the same cycle. Steps 1 to 5 are re
 - [ ] Bump the `bindings` package version in [`./crates/bindings/Cargo.toml`](./crates/bindings/Cargo.toml) to `A.0.0-rc.N`, where `A` is the last `MAJOR` version number incremented by 1.
 
 - [ ] Regenerate the bindings with `just contracts-gen-bindings`, then run `just bindings-build` and check that the `Cargo.lock` file reflects the version number change.
+
+- [ ] Record the creation code hashes with `just contracts-gen-code-hashes`.
 
 - [ ] Open a pull request into `next` and merge it once green. The deploy is a separate mechanical step afterwards.
 
@@ -225,16 +233,15 @@ For each chain in the `staging` section of the record:
 
 - [ ] On a branch off `next`, strip the `-rc.N` suffix from `VERSION` and from the `bindings` package version, and merge it into `next`.
 
-- [ ] Repeat steps 2 to 4. The release version is a different implementation at a different address, so it has to be deployed to staging and promoted like any other candidate. This is the extra staging deploy round a release costs, and it is what lets production run the code staging validated, with the production allowed callers.
+- [ ] Repeat steps 2 to 4. The release version is a different implementation at a different address, so it has to be deployed to staging and promoted like any other candidate. This is the extra staging deploy round a release costs, and it is what lets production run the exact implementation staging validated.
 
 ### 7. Upgrade Production
 
 For each chain in the `production` section of the record:
 
-- [ ] **Deploy** the production implementation. It has the production allowed callers, so it is not the staging implementation, and each chain needs its own deployment. `just contracts-deploy-impl` reverts with `ImplementationAlreadyDeployed` if it exists.
+- [ ] **Deploy** the implementation, unless the chain is also a staging chain — step 6 deployed it there already, and `just contracts-deploy-impl` reverts with `ImplementationAlreadyDeployed` if it exists. The implementation is shared by both environments.
 
   ```sh
-  export IS_PRODUCTION=true
   just contracts-deploy-impl deployer <CHAIN>
   ```
 
@@ -295,7 +302,7 @@ For each chain in the `production` section of the record:
 
 ## Deploying a Version to a Chain new to an Environment
 
-A chain can be new to one environment and not to the other. Each environment has its own implementation, and the proxy recipe also deploys the implementation of the environment if the chain does not have it yet.
+A chain can be new to one environment and not to the other. The implementation is shared by both, so where the other environment already runs this version only the proxy is deployed.
 
 ### 1. Deploy and Verify the Protocol Adapter
 
