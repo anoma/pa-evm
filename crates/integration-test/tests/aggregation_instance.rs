@@ -36,14 +36,8 @@ where
 
     let provider = default_signer(&env)?;
     let pa = protocol_adapter(pa_address(&env)?, provider);
-    let allowed_caller = pa
-        .ALLOWED_CALLER_1()
-        .call()
-        .await
-        .context("failed to read the first allowed caller")?;
 
     pa.execute(tx)
-        .from(allowed_caller)
         .call()
         .await
         .context("execute reverted on the mock seal over the Rust-encoded aggregation instance")?;

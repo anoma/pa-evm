@@ -16,8 +16,6 @@ pub struct Parameters {
     pub proxy_salt_staging: B256,
     pub proxy_salt_production: B256,
     pub implementation_salt: B256,
-    pub allowed_callers_staging: [Address; 2],
-    pub allowed_callers_production: [Address; 2],
 }
 
 impl Parameters {
@@ -26,14 +24,6 @@ impl Parameters {
         match environment {
             Environment::Staging => self.proxy_salt_staging,
             Environment::Production => self.proxy_salt_production,
-        }
-    }
-
-    /// The allowed callers of the implementations of the environment.
-    pub fn allowed_callers(&self, environment: Environment) -> [Address; 2] {
-        match environment {
-            Environment::Staging => self.allowed_callers_staging,
-            Environment::Production => self.allowed_callers_production,
         }
     }
 }
@@ -66,26 +56,7 @@ pub async fn parameters() -> Parameters {
             .call()
             .await
             .expect("implementation salt"),
-        allowed_callers_staging: allowed_callers(&getters, false).await,
-        allowed_callers_production: allowed_callers(&getters, true).await,
     }
-}
-
-/// Reads the allowed callers of the implementations of an environment.
-async fn allowed_callers<P: alloy::providers::Provider>(
-    getters: &anoma_pa_evm_bindings::generated::deployment_parameters::DeploymentParameters::DeploymentParametersInstance<P>,
-    is_production: bool,
-) -> [Address; 2] {
-    let allowed_callers = getters
-        .allowedCallers(is_production)
-        .call()
-        .await
-        .expect("allowed callers");
-
-    [
-        allowed_callers.allowedCaller1,
-        allowed_callers.allowedCaller2,
-    ]
 }
 
 /// A protocol adapter proxy recorded in `deployments.json`. The genesis fields pin the first deployment: they

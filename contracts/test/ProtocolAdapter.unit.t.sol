@@ -4,21 +4,21 @@ pragma solidity ^0.8.30;
 import {Ownable} from "@openzeppelin-contracts-5.7.0/access/Ownable.sol";
 import {Pausable} from "@openzeppelin-contracts-5.7.0/utils/Pausable.sol";
 
-import {DeployRiscZeroContracts} from "anoma-risc0-deployments-2.0.1/script/DeployRiscZeroContracts.s.sol";
+import {DeployRiscZeroContracts} from "anoma-risc0-deployments-3.0.0/script/DeployRiscZeroContracts.s.sol";
 import {
     DeployRiscZeroContractsMock,
     MOCK_VERIFIER_SELECTOR
-} from "anoma-risc0-deployments-2.0.1/test/script/DeployRiscZeroContractsMock.s.sol";
+} from "anoma-risc0-deployments-3.0.0/test/script/DeployRiscZeroContractsMock.s.sol";
 
 import {Test, Vm} from "forge-std-1.17.0/src/Test.sol";
 import {Options} from "openzeppelin-foundry-upgrades-0.4.4/src/Options.sol";
 import {Upgrades} from "openzeppelin-foundry-upgrades-0.4.4/src/Upgrades.sol";
-import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
+import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
 import {
     RiscZeroVerifierEmergencyStop
-} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
-import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/test/RiscZeroMockVerifier.sol";
+} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
+import {RiscZeroMockVerifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/test/RiscZeroMockVerifier.sol";
 import {LibString} from "solady-0.1.26/src/utils/LibString.sol";
 import {SemVerLib} from "solady-0.1.26/src/utils/SemVerLib.sol";
 
@@ -40,7 +40,6 @@ contract ProtocolAdapterTest is Test {
     RiscZeroMockVerifier internal _mockVerifier;
 
     ProtocolAdapter internal _pa;
-    address internal _caller;
     bytes4 internal _verifierSelector;
 
     IProtocolAdapter.Transaction internal _emptyTx;
@@ -55,8 +54,7 @@ contract ProtocolAdapterTest is Test {
         _verifierSelector = _verifier.SELECTOR();
 
         Options memory opts;
-        opts.constructorData =
-            abi.encode(_router, _verifierSelector, makeAddr("first allowed caller"), makeAddr("second allowed caller"));
+        opts.constructorData = abi.encode(_router, _verifierSelector);
 
         _pa = ProtocolAdapter(
             Upgrades.deployUUPSProxy(
@@ -65,7 +63,6 @@ contract ProtocolAdapterTest is Test {
                 opts
             )
         );
-        _caller = _pa.ALLOWED_CALLER_1();
     }
 
     function test_pause_stops_execution() public {
@@ -74,7 +71,6 @@ contract ProtocolAdapterTest is Test {
 
         assertTrue(_pa.paused(), "the protocol adapter should be paused");
         vm.expectRevert(Pausable.EnforcedPause.selector, address(_pa));
-        vm.prank(_caller);
         _pa.execute(_emptyTx);
     }
 
@@ -95,7 +91,6 @@ contract ProtocolAdapterTest is Test {
         assertFalse(_pa.paused(), "the protocol adapter should be unpaused");
         // The empty transaction is rejected on its own account, not by the pause.
         vm.expectRevert(ProtocolAdapter.EmptyTransactionNotAllowed.selector, address(_pa));
-        vm.prank(_caller);
         _pa.execute(_emptyTx);
     }
 
@@ -154,7 +149,6 @@ contract ProtocolAdapterTest is Test {
             ),
             address(_pa)
         );
-        vm.prank(_caller);
         _pa.execute(txnWithMockProof);
     }
 
@@ -164,13 +158,11 @@ contract ProtocolAdapterTest is Test {
         txn.aggregationProof = hex"ffffff";
 
         vm.expectRevert(ProtocolAdapter.RiscZeroProofTooShort.selector, address(_pa));
-        vm.prank(_caller);
         _pa.execute(txn);
     }
 
     function test_execute_reverts_on_the_empty_transaction() public {
         vm.expectRevert(ProtocolAdapter.EmptyTransactionNotAllowed.selector, address(_pa));
-        vm.prank(_caller);
         _pa.execute(_emptyTx);
     }
 

@@ -21,7 +21,7 @@ library DeltaProof {
     /// @notice The field prime modulus (2^256 - 2^32 - 977) of the secp256k1 (K-256) elliptic curve (y² = x³ + ax + b).
     uint256 internal constant _PP = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F;
 
-    /// @notice Thrown if the recovered delta public key doesn't match the delta instance.
+    /// @notice Thrown if the recovered delta public key doesn't match the transaction delta.
     error DeltaMismatch(address expected, address actual);
 
     /// @notice Thrown when a provided point is not on the curve.
@@ -61,24 +61,38 @@ library DeltaProof {
         account = address(uint160(uint256(hashedKey)));
     }
 
-    /// @notice Computes the delta verifying key as the Keccak-256 hash of all action tree roots as ordered in the
-    /// transaction. The verifying key doubles as the transaction ID.
-    /// @param actionTreeRoots The action tree roots to compute the verifying key from.
-    /// @return verifyingKey The verifying key obtained from hashing the action tree roots.
-    function computeVerifyingKey(bytes32[] memory actionTreeRoots) internal pure returns (bytes32 verifyingKey) {
-        verifyingKey = EfficientHashLib.hash(actionTreeRoots);
+    /// @notice Computes the hash that the delta proof signs: the Keccak-256 hash of one byte string, the action tree
+    /// roots as ordered in the transaction, then the x and the y coordinate of the transaction delta. The hash doubles
+    /// as the transaction ID.
+    /// @param actionTreeRoots The action tree roots as ordered in the transaction.
+    /// @param transactionDelta The transaction delta.
+    /// @return messageHash The hash that the delta proof signs.
+    /// @dev The hash holds the transaction delta, so that it fixes the key that the signature is verified against.
+    function computeMessageHash(bytes32[] memory actionTreeRoots, IProtocolAdapter.Delta memory transactionDelta)
+        internal
+        pure
+        returns (bytes32 messageHash)
+    {
+        messageHash = EfficientHashLib.hash(abi.encodePacked(actionTreeRoots, transactionDelta.x, transactionDelta.y));
     }
 
     /// @notice Verifies a delta proof.
     /// @param proof The delta proof.
-    /// @param instance The transaction delta.
-    /// @param verifyingKey The Keccak-256 hash of all action tree roots as ordered in the transaction.
-    function verify(bytes memory proof, IProtocolAdapter.Delta memory instance, bytes32 verifyingKey) internal pure {
+    /// @param transactionDelta The transaction delta.
+    /// @param actionTreeRoots The action tree roots as ordered in the transaction.
+    /// @return messageHash The hash that the delta proof signs, which doubles as the transaction ID.
+    function verify(
+        bytes memory proof,
+        IProtocolAdapter.Delta memory transactionDelta,
+        bytes32[] memory actionTreeRoots
+    ) internal pure returns (bytes32 messageHash) {
+        messageHash = computeMessageHash(actionTreeRoots, transactionDelta);
+
         // Verify the delta proof using the ECDSA.recover API to obtain the address
-        address recovered = ECDSA.recover({hash: verifyingKey, signature: proof});
+        address recovered = ECDSA.recover({hash: messageHash, signature: proof});
 
         // Convert the public key to an address
-        address expected = toAccount(instance);
+        address expected = toAccount(transactionDelta);
 
         // Compare it with the recovered address
         require(recovered == expected, DeltaMismatch({expected: expected, actual: recovered}));

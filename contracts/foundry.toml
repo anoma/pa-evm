@@ -1,6 +1,6 @@
 # Full reference https://github.com/foundry-rs/foundry/tree/master/crates/config
 [profile.default]
-solc = "0.8.38"
+solc = "0.8.39"
 auto_detect_solc = false
 evm_version = "osaka"
 gas_reports = [
@@ -14,11 +14,13 @@ via_ir = true
 optimizer_runs = 10_000
 allow_internal_expect_revert = true
 
-# Let scripts and tests read the build artifacts, which `openzeppelin-foundry-upgrades` needs, and the
-# deployment records with the `Cargo.toml` that names their package. Setting `fs_permissions` replaces the implicit
-# artifact access.
+# Let scripts and tests read the build artifacts, which `openzeppelin-foundry-upgrades` needs, the implementation
+# artifacts with their recorded creation code hashes, and the deployment records with the `Cargo.toml` that names their
+# package. Setting `fs_permissions` replaces the implicit artifact access.
 fs_permissions = [
     { access = "read", path = "out" },
+    { access = "read", path = "out-implementation" },
+    { access = "read", path = "creation-code-hashes.json" },
     { access = "read", path = "../crates/bindings/deployments.json" },
     { access = "read", path = "../crates/bindings/Cargo.toml" },
 ]
@@ -31,8 +33,7 @@ build_info = true
 extra_output = ["storageLayout"]
 
 # Deterministic deployment settings (https://book.getfoundry.sh/guides/deterministic-deployments-using-create2#configuring-your-foundrytoml)
-# We intentionally omit `cbor_metadata = false` since the metadata helps verification. 
-# Instead we ensure that only the files required for the deploy script are built within the justfile.
+# We intentionally omit `cbor_metadata = false` since the metadata helps verification.
 bytecode_hash = "none"
 
 
@@ -47,14 +48,15 @@ remappings = [
     "@openzeppelin-contracts-upgradeable-5.7.0/=dependencies/@openzeppelin-contracts-upgradeable-5.7.0/",
     "@openzeppelin/contracts/=dependencies/@openzeppelin-contracts-5.7.0/",
     "anoma-forwarder-bases-3.1.1/=dependencies/anoma-forwarder-bases-3.1.1/",
-    "anoma-pa-evm-2.0.0/=dependencies/anoma-pa-evm-2.0.0/",
-    "anoma-risc0-deployments-2.0.1/=dependencies/anoma-risc0-deployments-2.0.1/",
+    "anoma-pa-evm-2.0.1/=dependencies/anoma-pa-evm-2.0.1/",
+    "anoma-risc0-deployments-3.0.0/=dependencies/anoma-risc0-deployments-3.0.0/",
     "elliptic-curve-solidity-0.2.5/=dependencies/elliptic-curve-solidity-0.2.5/",
     "forge-std-1.17.0/=dependencies/forge-std-1.17.0/",
     "forge-std/=dependencies/forge-std-1.17.0/src/",
     "openzeppelin-foundry-upgrades-0.4.4/=dependencies/openzeppelin-foundry-upgrades-0.4.4/",
-    "openzeppelin/contracts/=dependencies/risc0-risc0-ethereum-3.1.0/lib/openzeppelin-contracts/contracts/",
-    "risc0-risc0-ethereum-3.1.0/=dependencies/risc0-risc0-ethereum-3.1.0/",
+    "openzeppelin/contracts/=dependencies/risc0-risc0-ethereum-3.2.0/lib/openzeppelin-contracts/contracts/",
+    "risc0-risc0-ethereum-3.1.0/=dependencies/anoma-pa-evm-2.0.1/dependencies/risc0-risc0-ethereum-3.1.0/",
+    "risc0-risc0-ethereum-3.2.0/=dependencies/risc0-risc0-ethereum-3.2.0/",
     "safe-smart-account-1.5.0/=dependencies/safe-smart-account-1.5.0/",
     "safe-smart-account/common/Enum.sol=dependencies/safe-smart-account-1.5.0/contracts/libraries/Enum.sol",
     "safe-smart-account/libraries/=dependencies/safe-smart-account-1.5.0/contracts/libraries/",
@@ -65,7 +67,8 @@ remappings = [
 ignored_warnings_from = [
     "dependencies/@openzeppelin-contracts-5.7.0/utils",      # Warning 6335: "error" and "at" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
     "dependencies/openzeppelin-foundry-upgrades-0.4.4/src",  # Warning 2018: Function state mutability can be restricted to pure
-    "dependencies/risc0-risc0-ethereum-3.1.0/contracts/src", # Warning 9170: Comparison of variables of contract type is deprecated
+    "dependencies/anoma-pa-evm-2.0.1/dependencies/risc0-risc0-ethereum-3.1.0/contracts/src", # Warning 9170: Comparison of variables of contract type is deprecated
+    "dependencies/risc0-risc0-ethereum-3.2.0/contracts/src", # Warning 9170: Comparison of variables of contract type is deprecated
     "dependencies/safe-smart-account-1.5.0/contracts",       # Warning 6335: "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
     "dependencies/safe-utils-0.0.24/lib/solidity-http/src/", # Warning 6335: "at" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
     "dependencies/solady-0.1.26/src/utils",                  # Warning 2424: Natspec memory-safe-assembly special comment for inline assembly is deprecated
@@ -84,12 +87,12 @@ ignore = ["test/**/*.sol"] # Relaxed the way `.solhint.other.json` relaxes them.
 "@openzeppelin-contracts" = "5.7.0"
 "@openzeppelin-contracts-upgradeable" = "5.7.0"
 "anoma-forwarder-bases" = "3.1.1"
-"anoma-pa-evm" = "2.0.0"
-"anoma-risc0-deployments" = "2.0.1"
+"anoma-pa-evm" = "2.0.1"
+"anoma-risc0-deployments" = "3.0.0"
 "forge-std" = "1.17.0"
 "elliptic-curve-solidity" = { version = "0.2.5", git = "https://github.com/witnet/elliptic-curve-solidity", rev = "347547890840fd501809dfe0b855206407136ec0" }
 "openzeppelin-foundry-upgrades" = "0.4.4"
-"risc0-risc0-ethereum" = { version = "3.1.0", git = "https://github.com/risc0/risc0-ethereum.git", tag = "v3.1.0" }
+"risc0-risc0-ethereum" = { version = "3.2.0", git = "https://github.com/risc0/risc0-ethereum.git", tag = "v3.2.0" }
 "safe-smart-account" = { version = "1.5.0", git = "https://github.com/safe-global/safe-smart-account.git", tag = "v1.5.0" }
 "safe-utils" = { version = "0.0.24", git = "https://github.com/Recon-Fuzz/safe-utils.git", tag = "v0.0.24" }
 "solady" = "0.1.26"

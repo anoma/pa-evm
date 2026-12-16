@@ -6,12 +6,12 @@ This document specifies the proofs that the protocol adapter verifies, the stora
 
 The protocol adapter verifies two proofs for each transaction, after it processed all actions. Both verifications are out-of-circuit checks:
 
-- **The delta proof.** An ECDSA signature over the Keccak-256 hash of the action tree roots, concatenated in the order of the actions. So the signature also fixes the order of the actions. The protocol adapter adds the deltas of all actions and checks that the signer is the key that this sum gives (`DeltaMismatch`). This hash is also the transaction ID.
+- **The delta proof.** An ECDSA signature over the transaction ID. The transaction ID is the Keccak-256 hash of one byte string: the action tree roots in the order of the actions, then the x and the y coordinate of the transaction delta, 32 bytes each. So the signature fixes the order of the actions and the transaction delta: a signer cannot choose the delta after the signature. The protocol adapter adds the deltas of all actions and checks that the signer is the key that this sum gives (`DeltaMismatch`).
 - **The aggregation proof.** One RISC Zero proof of the batch aggregation circuit for the EVM (`VerifyingKeys._BATCH_AGGREGATION_EVM`). It aggregates the compliance proof of each action and the resource logic proof of each resource, so it shows their in-circuit checks.
 
 The protocol adapter does not receive the journal of the aggregation proof. It calculates the journal digest itself: the SHA-256 hash of the ABI encoding of the verifying key of the compliance circuit (`VerifyingKeys._COMPLIANCE`), the kind tree root of the transaction and the actions. So the transaction cannot select another compliance circuit ([ADR-0001](./adr/0001-journal-constants-are-injected-not-passed-in-calldata.md)), and the journal has the ABI encoding ([ADR-0002](./adr/0002-the-aggregation-journal-is-abi-encoded-not-risc0-serde.md)). Only an upgrade of the protocol adapter can change the verifying keys.
 
-`execute` reverts with `CallerNotAllowed(caller)` unless the caller is one of the two allowed callers, `ALLOWED_CALLER_1` and `ALLOWED_CALLER_2`. `execute` reverts for a transaction without actions (`EmptyTransactionNotAllowed`). So the protocol adapter verifies both proofs for each transaction.
+`execute` reverts for a transaction without actions (`EmptyTransactionNotAllowed`). So the protocol adapter verifies both proofs for each transaction.
 
 ## 2. Commitment tree
 
@@ -21,6 +21,8 @@ The commitment tree stores the commitment count, one left sibling for each level
 - To add a commitment that does not fill the tree, the tree writes one left sibling and the commitment count, and it calculates no root.
 - The tree calculates the latest root when the root is read, from the left siblings. It calculates the empty subtree roots again, so the stored ones enter no root.
 - After the last action of a transaction that adds commitments, the protocol adapter stores the latest root as a historical root. A mapping only shows whether a root is historical (`isCommitmentTreeRootHistorical`).
+
+A transaction gives one historical root for each consumed resource. For a persistent resource, this root is public and shows that the resource existed when the protocol adapter stored the root.
 
 `commitmentTreeLeftSiblings()` and `commitmentTreeEmptySubtreeRoots()` return the stored values, so that a client can calculate Merkle paths and check the tree.
 

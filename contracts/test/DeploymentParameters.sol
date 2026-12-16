@@ -38,12 +38,4 @@ contract DeploymentParameters {
     function PA_MULTISIG() external pure returns (address multisig) {
         multisig = Parameters.PA_MULTISIG;
     }
-
-    /// @notice Returns the allowed callers of the implementations of an environment.
-    /// @param isProduction Whether to return the production or the staging allowed callers.
-    /// @return allowedCaller1 The first allowed caller.
-    /// @return allowedCaller2 The second allowed caller.
-    function allowedCallers(bool isProduction) external pure returns (address allowedCaller1, address allowedCaller2) {
-        (allowedCaller1, allowedCaller2) = Parameters.allowedCallers(isProduction);
-    }
 }
